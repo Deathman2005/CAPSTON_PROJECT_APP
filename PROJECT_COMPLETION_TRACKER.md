@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-02-security-and-privacy`  
+**Current Git Branch:** `task/phase-03-dataset-engineering`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **91.5%** (Target: 100% verified)  
+**Overall Completion:** **93.0%** (Target: 100% verified)  
 
 ---
 
@@ -17,7 +17,7 @@
 | **2. Android Core-Domain** | 88% | In Progress | 39 isolated JVM unit tests passing, clean architecture, URL/OTP parsers. | Drops GPay/PhonePe notifications; no offline local scam heuristics. | Phase 08 |
 | **3. FastAPI Backend** | 95% | 98% | 13 REST endpoints, Admin JWT auth, SlowAPI rate limiting, SSRF IPv6/obfuscation defense, multi-signal risk aggregation. | Alembic migration scripts pending. | Phase 07 |
 | **4. Database & ORM** | 90% | In Progress | SQLAlchemy 2.0 ORM, SQLite WAL mode, zero-knowledge SHA-256 message hashing. | No Alembic migration scripts; test isolation lock contention. | Phase 01 & 07 |
-| **5. Machine Learning** | 80% | In Progress | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features. | Active model trained on only 119 records; XGBoost claimed but not evaluated. | Phase 03 & 04 |
+| **5. Machine Learning** | 80% | 88% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, 5,279 master records registered with 0% data leakage. | XGBoost model training and empirical ablation comparison pending Phase 04. | Phase 04 |
 | **6. Explainable AI (XAI)** | 90% | In Progress | Fast linear token attribution ($w_i \cdot x_i$), Groq LLM bilingual generation, offline rules. | Official `shap` package not integrated for research visualization. | Phase 05 |
 | **7. UPI Fraud Engine** | 85% | In Progress | NPCI URI parser, deceptive credit note rules, institutional VPA impersonation checks. | Collect-request detection limited to SMS; no BharatQR spec support. | Phase 06 |
 | **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 06 |
@@ -34,7 +34,7 @@
 [X] Phase 00: Complete Pre-Implementation Audit and Backup
 [X] Phase 01: Codebase Stabilization and Bug Fixes
 [X] Phase 02: Security and Privacy Hardening
-[ ] Phase 03: Dataset Engineering and Data Quality
+[X] Phase 03: Dataset Engineering and Data Quality
 [ ] Phase 04: Complete Machine Learning Development
 [ ] Phase 05: Complete Explainable AI Development
 [ ] Phase 06: Complete UPI Fraud Detection
@@ -91,11 +91,15 @@
 ---
 
 ### Phase 03 — Dataset Engineering and Data Quality
-- [ ] Clean and validate master dataset `datasets/4_Master_Combined_SMS_Fraud_Dataset.csv` (5,279 rows).
-- [ ] Separate SMS text corpus from URL lexical corpus.
-- [ ] Partition into leak-free stratified Train (70%), Validation (15%), and Test (15%) splits.
-- [ ] Generate versioned dataset manifests (`dataset_manifest_v2.json`) with record counts and checksums.
-- **Status:** *Pending Phase 02 Completion*
+- [x] Clean and validate master dataset `datasets/4_Master_Combined_SMS_Fraud_Dataset.csv` (5,279 rows, 0 nulls, 0 duplicates, 4,562 legitimate / 717 fraud).
+- [x] Clean and separate URL threat corpus `datasets/3_URL_Phishing_Threat_Corpus.csv` (78 rows, 42 benign / 36 phishing).
+- [x] Partition SMS corpus into leak-free stratified Train (70% - 3,695 rows), Validation (15% - 792 rows), and Test (15% - 792 rows) splits with verified zero text overlap.
+- [x] Partition URL corpus into leak-free stratified Train (70% - 54 rows), Validation (15% - 12 rows), and Test (15% - 12 rows) splits with verified zero URL overlap.
+- [x] Generated cryptographic `dataset_manifest_v2.json` with SHA-256 hashes, record counts, and zero-leakage certificates in both `datasets/` and `backend/app/ml/data/`.
+- [x] Updated `DatasetManager` (`app/ml/dataset.py`) to expose `DS-MASTER` (5,279 records), load precomputed splits, and validate manifest integrity.
+- [x] Synchronized `backend/app/ml/data/sms_corpus.csv` and `url_corpus.csv` with master clean datasets.
+- [x] Verified 134 / 134 backend pytest tests passing (100%), 39 / 39 Android Gradle tests passing, 1 / 1 Vitest passing.
+- **Status:** **Completed & Verified**
 
 ---
 

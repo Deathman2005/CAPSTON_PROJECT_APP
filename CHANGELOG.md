@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 03: Dataset Engineering & Data Quality
+
+#### Added
+- **Master SMS Dataset Integration:** Cleaned and registered master multi-domain corpus `4_Master_Combined_SMS_Fraud_Dataset.csv` (5,279 rows; 4,562 legitimate, 717 fraud) resolving the 119-record sample limitation.
+- **Stratified Partitioning:** Generated leak-free stratified 70/15/15 partitions for both SMS (`sms_train_70.csv` 3,695 rows, `sms_val_15.csv` 792 rows, `sms_test_15.csv` 792 rows) and URLs (`url_train_70.csv` 54 rows, `url_val_15.csv` 12 rows, `url_test_15.csv` 12 rows).
+- **Cryptographic Manifest v2:** Published `dataset_manifest_v2.json` with SHA-256 integrity checksums, class balance metrics, and mathematical zero-leakage certification.
+- **Split Loader Methods:** Added `load_precomputed_splits` and `load_manifest` to `DatasetManager` (`backend/app/ml/dataset.py`).
+- **Comprehensive Dataset Tests:** Added unit tests in `test_dataset_registry.py` verifying 5,279 record deduplication, class ratios, 0% cross-split text overlap, and manifest checksums.
+
+#### Changed
+- Synchronized `backend/app/ml/data/sms_corpus.csv` and `url_corpus.csv` with the master cleaned datasets.
+- Backend pytest test suite grew from 131 to **134 / 134 passed (100%)**.
+
+---
+
 ### Phase 02: Security and Privacy Hardening
 
 #### Added

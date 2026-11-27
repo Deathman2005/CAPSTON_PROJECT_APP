@@ -1,0 +1,13 @@
+url,label,category,source_id
+https://netbanking.hdfcbank.com/netbanking,0,banking_benign,DS-05
+https://pnb-verify.in/auth/login,1,bank_phishing,DS-03
+http://192.168.1.1:8080/admin,1,ip_host,DS-04
+https://linux-foundation.org,0,global_benign,DS-05
+https://www.indiapost.gov.in/vas/pages/indiaposthome.aspx,0,gov_benign,DS-05
+http://secure-banking-alert.club/signin.aspx,1,bank_phishing,DS-03
+https://www.npci.org.in,0,banking_benign,DS-05
+http://bhim-upi-reward.xyz/authorize-cashback,1,upi_scam,DS-03
+https://www.amazon.in,0,commerce_benign,DS-05
+https://www.tatapower.com,0,commerce_benign,DS-05
+https://www.flipkart.com,0,commerce_benign,DS-05
+https://uidai-kyc-portal.club/biometric-verify,1,kyc_scam,DS-03

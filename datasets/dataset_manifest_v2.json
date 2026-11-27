@@ -1,0 +1,145 @@
+{
+  "manifest_version": "2.0.0",
+  "created_at": "2026-11-27T22:20:57.485440+00:00",
+  "project": "Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework",
+  "sms_master_dataset": {
+    "file_name": "4_Master_Combined_SMS_Fraud_Dataset.csv",
+    "sha256": "232f71428bde3a5037e084046816884c660694f1d98d1f6cc504cbcd79cf36f6",
+    "total_records": 5279,
+    "unique_texts": 5279,
+    "duplicates": 0,
+    "labels": {
+      "legitimate_0": 4562,
+      "fraud_1": 717
+    },
+    "sources": {
+      "UCI_SMS_Spam_Benchmark": 5160,
+      "DS-01": 119
+    },
+    "categories": {
+      "general_ham": 4518,
+      "general_spam": 642,
+      "transactional_clean": 16,
+      "conversational_clean": 12,
+      "otp_clean": 10,
+      "fake_kyc_update": 7,
+      "fake_payment_confirmation": 6,
+      "fake_upi_collect_request": 6,
+      "qr_code_scam": 6,
+      "fake_refund_scam": 6,
+      "bank_suspension_scam": 6,
+      "fake_customer_care": 6,
+      "cashback_reward_scam": 6,
+      "fake_delivery_fee": 6,
+      "promotional_clean": 6,
+      "duplicate_payment_scam": 5,
+      "sim_blocking_scam": 5,
+      "electricity_disconnection_scam": 5,
+      "loan_phishing_scam": 4,
+      "job_lottery_scam": 1
+    },
+    "splits": {
+      "train_70": {
+        "file_name": "sms_train_70.csv",
+        "record_count": 3695,
+        "legitimate_count": 3193,
+        "fraud_count": 502,
+        "fraud_ratio": 0.1359,
+        "sha256": "cc2f2a9bb0f0e17ec0c17277f46401e0eb302281d516037b63c845a4761b9c52"
+      },
+      "val_15": {
+        "file_name": "sms_val_15.csv",
+        "record_count": 792,
+        "legitimate_count": 684,
+        "fraud_count": 108,
+        "fraud_ratio": 0.1364,
+        "sha256": "b7d8073a04b1e8f32466b9b4b880446c7facec1139c068c4cb7271510030ff50"
+      },
+      "test_15": {
+        "file_name": "sms_test_15.csv",
+        "record_count": 792,
+        "legitimate_count": 685,
+        "fraud_count": 107,
+        "fraud_ratio": 0.1351,
+        "sha256": "87a77827624d25a469791b7bef21e0adb44415dd0ce1e3e3a76f0adc34556560"
+      }
+    },
+    "leakage_verification": {
+      "train_val_overlap": 0,
+      "train_test_overlap": 0,
+      "val_test_overlap": 0,
+      "leak_free": true
+    }
+  },
+  "url_master_dataset": {
+    "file_name": "3_URL_Phishing_Threat_Corpus.csv",
+    "sha256": "553db8d80ef3cb3bff307eecaa0530471a5d715cf127d27508c7fd31c0b99105",
+    "total_records": 78,
+    "unique_urls": 78,
+    "duplicates": 0,
+    "labels": {
+      "benign_0": 42,
+      "phishing_1": 36
+    },
+    "categories": {
+      "global_benign": 16,
+      "banking_benign": 11,
+      "bank_phishing": 10,
+      "commerce_benign": 8,
+      "gov_benign": 7,
+      "upi_scam": 4,
+      "delivery_scam": 4,
+      "shortened_phish": 4,
+      "ip_host": 3,
+      "loan_scam": 2,
+      "utility_scam": 2,
+      "punycode_homograph": 2,
+      "kyc_scam": 2,
+      "dga_malware": 1,
+      "malware_url": 1,
+      "lottery_scam": 1
+    },
+    "splits": {
+      "train_70": {
+        "file_name": "url_train_70.csv",
+        "record_count": 54,
+        "benign_count": 29,
+        "phishing_count": 25,
+        "phishing_ratio": 0.463,
+        "sha256": "3bf573d7d3b67fd742fff10e0fd12d5b9c04dffa49dbc539695c6289b6a347bf"
+      },
+      "val_15": {
+        "file_name": "url_val_15.csv",
+        "record_count": 12,
+        "benign_count": 6,
+        "phishing_count": 6,
+        "phishing_ratio": 0.5,
+        "sha256": "587dc7752ad5526052c8d69ac75199a1405cda9d3506127bc5615c6b853ae969"
+      },
+      "test_15": {
+        "file_name": "url_test_15.csv",
+        "record_count": 12,
+        "benign_count": 7,
+        "phishing_count": 5,
+        "phishing_ratio": 0.4167,
+        "sha256": "8f5e64c30eb3ad26177b4b17fc7eb01d7c39b61c996e73f043d99a94188abe23"
+      }
+    },
+    "leakage_verification": {
+      "train_val_overlap": 0,
+      "train_test_overlap": 0,
+      "val_test_overlap": 0,
+      "leak_free": true
+    }
+  },
+  "raw_component_corpora": {
+    "1_SMS_Shield_Indian_Fintech_Corpus.csv": {
+      "record_count": 119,
+      "sha256": "264942621f5577304693201ab67c066f8083d42edb3845dfc50d78a5d0ce30f9"
+    },
+    "2_UCI_SMS_Spam_Benchmark_Full.csv": {
+      "record_count": 5574,
+      "sha256": "5894867f13a260517107c3e99c4d70026e37abc279f878b783da12fa766c0e5b"
+    }
+  }
+}

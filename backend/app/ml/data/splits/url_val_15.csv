@@ -1,0 +1,13 @@
+url,label,category,source_id
+https://my-personal-blog.org,0,global_benign,DS-05
+http://citygas-billpay.biz/officer-contact,1,utility_scam,DS-03
+https://it-refund-claim.org/pan-verification,1,kyc_scam,DS-03
+https://github.com/torvalds/linux,0,global_benign,DS-05
+https://bluedart-customs-pay.com/shipment/pay-fee,1,delivery_scam,DS-03
+https://cutt.ly/preapproved-loan-offer,1,shortened_phish,DS-03
+https://www.t-mobile.com,0,global_benign,DS-05
+https://t.co/pointsRedeemCash,1,shortened_phish,DS-03
+https://www.zomato.com/bangalore,0,commerce_benign,DS-05
+https://www.pnbindia.in,0,banking_benign,DS-05
+https://lets-encrypt.org,0,global_benign,DS-05
+https://bit.ly/3xRechargeBonus,1,shortened_phish,DS-03
