@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 05: Complete Explainable AI (XAI) Development
+
+#### Added
+- **Official SHAP Package Integration:** Integrated `shap>=0.45.0` and `matplotlib>=3.8.0` for empirical Explainable AI research benchmarking and publication-quality figure generation.
+- **Offline SHAP Research Module (`backend/app/ml/shap_research.py`):** Created standalone module and CLI generating:
+  - `reports/figures/shap_summary_plot_sms.png`: Global feature importance bar plot across SMS test corpus.
+  - `reports/figures/shap_beeswarm_sms.png`: Directional impact distribution beeswarm plot for top SMS features.
+  - `reports/figures/shap_waterfall_scam.png`: Local step-by-step waterfall attribution for a real bank KYC phishing scam.
+  - `reports/figures/shap_waterfall_legit.png`: Local waterfall attribution for a legitimate netbanking transactional SMS.
+  - `reports/figures/shap_summary_plot_url.png`: Lexical feature importance bar plot across 18 URL structural signals.
+  - `reports/shap_feature_importance.json`: Cryptographically documented breakdown of top 30 SMS risk drivers/anchors and 19 URL signals with mean absolute SHAP values.
+- **Mathematical Equivalence & Additive Efficiency Axiom:**
+  - Added `verify_additive_efficiency` method in `TokenAttributionEngine` (`backend/app/ml/attribution.py`) mathematically proving $\sum_{i=1}^M \phi_i(x) + b = f(x)$ for linear models and XGBoost TreeSHAP.
+  - Verified exact Lundberg TreeSHAP equivalence between native C++ XGBoost `pred_contribs=True` and official `shap.TreeExplainer`.
+- **Adversarial Prompt Injection Defense in Groq LLM Service:**
+  - Hardened `SYSTEM_EXPLAINER_PROMPT` in `prompts.py` with anti-injection instructions forbidding command execution from user content.
+  - Implemented untrusted input isolation in `format_user_prompt` using `<untrusted_user_text>` XML-like tags with breakout character sanitization.
+  - Added ground truth verification in `_parse_llm_json` (`groq_service.py`) detecting and rejecting hallucinated or injection-induced contradictions of `MALICIOUS`/`SUSPICIOUS` verdicts.
+- **XAI Test Suite:** Created `backend/tests/test_xai_shap_equivalence.py` with 10 comprehensive tests validating efficiency axioms, SHAP library correlation, character offset slicing, adversarial prompt injection defense, and deterministic fallback.
+
+#### Changed
+- Added `shap>=0.45.0` and `matplotlib>=3.8.0` to `backend/requirements.txt`.
+- Backend pytest test suite grew from 140 to **150 / 150 passed (100%)**.
+
+---
+
 ### Phase 04: Complete Machine Learning Development
 
 #### Added

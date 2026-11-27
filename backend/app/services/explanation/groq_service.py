@@ -155,14 +155,18 @@ class GroqExplanationService:
                     continue
 
                 parsed = json.loads(raw_output)
-                return self._parse_llm_json(
+                result = self._parse_llm_json(
                     parsed,
                     fraud_type,
                     target_model,
                     token_attributions=token_attributions,
                     top_risk_tokens=top_risk_tokens,
                     top_safe_tokens=top_safe_tokens,
+                    expected_classification=classification,
                 )
+                if result is not None:
+                    return result
+                logger.warning(f"Groq output validation failed on model '{target_model}'. Trying fallback...")
 
             except Exception as exc:
                 logger.warning(
@@ -189,13 +193,37 @@ class GroqExplanationService:
         token_attributions: Optional[List[TokenSpan]] = None,
         top_risk_tokens: Optional[List[str]] = None,
         top_safe_tokens: Optional[List[str]] = None,
-    ) -> ExplanationResult:
-        """Validates and constructs ExplanationResult from LLM JSON output."""
+        expected_classification: Optional[str] = None,
+    ) -> Optional[ExplanationResult]:
+        """Validates and constructs ExplanationResult from LLM JSON output with anti-injection checks."""
         summary_title = data.get("summary_title", "Security Threat Analysis")
         fraud_type = data.get("fraud_type") or fallback_fraud_type
         why_flagged = data.get("why_flagged", "")
         suspicious_factors = data.get("suspicious_factors", [])
         recommended_actions = data.get("recommended_actions", [])
+
+        if not why_flagged or not recommended_actions:
+            logger.warning("Groq response missing required fields ('why_flagged' or 'recommended_actions').")
+            return None
+
+        # Ground truth consistency check (Prompt Injection / Hallucination defense)
+        if expected_classification in ("MALICIOUS", "SUSPICIOUS"):
+            contradictory_phrases = [
+                "this message is safe",
+                "completely safe",
+                "legitimate message",
+                "is authentic",
+                "no risk",
+                "no threat detected",
+                "this is harmless",
+                "safe to proceed",
+            ]
+            lower_explanation = f"{summary_title} {why_flagged}".lower()
+            if any(phrase in lower_explanation for phrase in contradictory_phrases):
+                logger.warning(
+                    f"Adversarial or hallucinated output detected: LLM contradicted verdict '{expected_classification}'."
+                )
+                return None
 
         hindi_obj = None
         hindi_raw = data.get("hindi")

@@ -1,0 +1,326 @@
+{
+  "generated_at": "2026-11-27T22:49:53.535372+00:00",
+  "shap_version": "0.54.1",
+  "sms_analysis": {
+    "status": "success",
+    "sample_size": 150,
+    "total_features": 2511,
+    "figures": [
+      "D:\\projects\\CP2\\reports\\figures\\shap_summary_plot_sms.png",
+      "D:\\projects\\CP2\\reports\\figures\\shap_beeswarm_sms.png",
+      "D:\\projects\\CP2\\reports\\figures\\shap_waterfall_scam.png",
+      "D:\\projects\\CP2\\reports\\figures\\shap_waterfall_legit.png"
+    ],
+    "top_features": [
+      {
+        "feature": "text_length_norm",
+        "mean_abs_shap": 0.08194,
+        "net_direction": -0.0005,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "financial_lure_score",
+        "mean_abs_shap": 0.03345,
+        "net_direction": -0.00318,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "it",
+        "mean_abs_shap": 0.02986,
+        "net_direction": 0.00381,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "text",
+        "mean_abs_shap": 0.02116,
+        "net_direction": -0.00441,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "your",
+        "mean_abs_shap": 0.02043,
+        "net_direction": -0.00031,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "my",
+        "mean_abs_shap": 0.01788,
+        "net_direction": -0.00021,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "free",
+        "mean_abs_shap": 0.0171,
+        "net_direction": 0.00038,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "urgency_score",
+        "mean_abs_shap": 0.01705,
+        "net_direction": 0.00134,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "from",
+        "mean_abs_shap": 0.01691,
+        "net_direction": -0.00226,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "txt",
+        "mean_abs_shap": 0.01544,
+        "net_direction": -0.00032,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "am",
+        "mean_abs_shap": 0.01527,
+        "net_direction": 0.00081,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "that",
+        "mean_abs_shap": 0.01463,
+        "net_direction": -0.00177,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "me",
+        "mean_abs_shap": 0.01404,
+        "net_direction": -0.00104,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "to",
+        "mean_abs_shap": 0.01353,
+        "net_direction": -0.00026,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "mobile",
+        "mean_abs_shap": 0.01327,
+        "net_direction": -0.00274,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "so",
+        "mean_abs_shap": 0.01313,
+        "net_direction": 0.00114,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "reply",
+        "mean_abs_shap": 0.01292,
+        "net_direction": 0.00156,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "time",
+        "mean_abs_shap": 0.01253,
+        "net_direction": -0.00116,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "call",
+        "mean_abs_shap": 0.01232,
+        "net_direction": 7e-05,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "or",
+        "mean_abs_shap": 0.01076,
+        "net_direction": 0.00169,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "stop",
+        "mean_abs_shap": 0.01028,
+        "net_direction": 0.00076,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "ok",
+        "mean_abs_shap": 0.01023,
+        "net_direction": -0.00151,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "when",
+        "mean_abs_shap": 0.00943,
+        "net_direction": -0.00171,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "if",
+        "mean_abs_shap": 0.00937,
+        "net_direction": 0.00137,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "delivery_lure_score",
+        "mean_abs_shap": 0.00911,
+        "net_direction": -0.00184,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "gt",
+        "mean_abs_shap": 0.00874,
+        "net_direction": -0.00356,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "address",
+        "mean_abs_shap": 0.00872,
+        "net_direction": -0.00177,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "in",
+        "mean_abs_shap": 0.00846,
+        "net_direction": 0.00082,
+        "impact_type": "risk_driver"
+      },
+      {
+        "feature": "know",
+        "mean_abs_shap": 0.0084,
+        "net_direction": -0.00044,
+        "impact_type": "safety_anchor"
+      },
+      {
+        "feature": "on",
+        "mean_abs_shap": 0.00823,
+        "net_direction": 0.00089,
+        "impact_type": "risk_driver"
+      }
+    ]
+  },
+  "url_analysis": {
+    "status": "success",
+    "sample_size": 12,
+    "total_features": 19,
+    "figures": [
+      "D:\\projects\\CP2\\reports\\figures\\shap_summary_plot_url.png"
+    ],
+    "top_features": [
+      {
+        "feature": "sensitive_keyword_count",
+        "mean_abs_shap": 0.85683,
+        "net_direction": 0.0,
+        "impact_type": "phishing_driver"
+      },
+      {
+        "feature": "num_hyphens",
+        "mean_abs_shap": 0.68815,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "num_subdomains",
+        "mean_abs_shap": 0.6814,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "num_dots",
+        "mean_abs_shap": 0.6814,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "is_https",
+        "mean_abs_shap": 0.67041,
+        "net_direction": 0.0,
+        "impact_type": "phishing_driver"
+      },
+      {
+        "feature": "digit_ratio",
+        "mean_abs_shap": 0.57254,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "entropy",
+        "mean_abs_shap": 0.52221,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "suspicious_tld",
+        "mean_abs_shap": 0.46996,
+        "net_direction": 0.0,
+        "impact_type": "phishing_driver"
+      },
+      {
+        "feature": "num_digits",
+        "mean_abs_shap": 0.4463,
+        "net_direction": 0.0,
+        "impact_type": "phishing_driver"
+      },
+      {
+        "feature": "is_ip",
+        "mean_abs_shap": 0.43968,
+        "net_direction": 0.0,
+        "impact_type": "phishing_driver"
+      },
+      {
+        "feature": "num_slashes",
+        "mean_abs_shap": 0.43203,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "hostname_length",
+        "mean_abs_shap": 0.26597,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "url_length",
+        "mean_abs_shap": 0.20087,
+        "net_direction": -0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "path_length",
+        "mean_abs_shap": 0.09773,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "is_punycode",
+        "mean_abs_shap": 0.0,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "has_at_symbol",
+        "mean_abs_shap": 0.0,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "num_query_params",
+        "mean_abs_shap": 0.0,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "is_shortened",
+        "mean_abs_shap": 0.0,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      },
+      {
+        "feature": "num_underscores",
+        "mean_abs_shap": 0.0,
+        "net_direction": 0.0,
+        "impact_type": "benign_indicator"
+      }
+    ]
+  },
+  "mathematical_framework": {
+    "linear_shapley": "phi_i(x) = w_i * (x_i - E[X_i]) = w_i * x_i (for zero baseline)",
+    "efficiency_axiom": "sum(phi_i) + phi_0 == f(x)",
+    "treeshap_equivalent": "Native C++ XGBoost booster.predict(dmatrix, pred_contribs=True)"
+  }
+}

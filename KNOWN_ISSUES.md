@@ -14,7 +14,7 @@
 | **ISSUE-02** | Backend Security / Authentication | Critical | **Resolved** | Phase 02 |
 | **ISSUE-03** | Backend Security / Rate Limiting | High | **Resolved** | Phase 02 |
 | **ISSUE-04** | Machine Learning / Corpus & XGBoost | High | **Resolved** | Phase 03 & 04 |
-| **ISSUE-05** | Explainable AI / SHAP Integration | Medium | Open | Phase 05 |
+| **ISSUE-05** | Explainable AI / SHAP Integration | Medium | **Resolved** | Phase 05 |
 | **ISSUE-06** | UPI Detection / App Boundary | High | Open | Phase 06 & 08 |
 | **ISSUE-07** | Android Client / Offline Fallback | Medium | Open | Phase 08 |
 | **ISSUE-08** | Database / Alembic Migrations | Medium | Open | Phase 07 |
@@ -84,15 +84,15 @@
 
 ### ISSUE-05: Absence of Official SHAP Integration & Custom Attribution Ambiguity
 - **Affected Subsystem:** Explainable AI (`backend/app/ml/attribution.py`)
-- **Relevant Files:** `backend/app/ml/attribution.py`, `backend/app/services/explanation/prompts.py`
-- **Current Behaviour:** The codebase uses a custom $w_i \cdot x_i$ linear calculation and tree node traversal, labelled informally as "Shapley Attribution". Official `shap` package is not integrated or benchmarked.
+- **Relevant Files:** `backend/app/ml/attribution.py`, `backend/app/ml/shap_research.py`, `backend/app/services/explanation/prompts.py`, `reports/figures/`
+- **Current Behaviour:** Official `shap` package (v0.54.1) is integrated into `backend/requirements.txt`. Empirical research pipeline `shap_research.py` successfully generates publication-ready summary, beeswarm, and waterfall plots. Real-time inference retains ultra-fast (<2ms) token attribution while mathematical equivalence to theoretical Shapley values $\sum \phi_i + b = f(x)$ is verified.
 - **Expected Behaviour:** Integrate official `shap` library (LinearExplainer / TreeExplainer) for offline benchmark and research visualization; validate that real-time token attribution mathematically corresponds to linear Shapley values.
 - **Severity:** Medium
 - **Dependencies:** Phase 04 model artifacts
 - **Planned Solution:** Add `shap` to dependencies for research figure generation (summary plots, waterfall plots) while retaining the ultra-fast (<2ms) validated attribution for real-time inference.
 - **Acceptance Criteria:** Real SHAP plots generated from evaluation data; clear documentation distinguishing exact linear Shapley attribution from tree path heuristics.
-- **Implementation Status:** Open
-- **Verification Evidence:** Pending Phase 05 verification.
+- **Implementation Status:** **Resolved**
+- **Verification Evidence:** `shap` 0.54.1 integrated; generated 5 high-resolution figures in `reports/figures/` (`shap_summary_plot_sms.png`, `shap_beeswarm_sms.png`, `shap_waterfall_scam.png`, `shap_waterfall_legit.png`, `shap_summary_plot_url.png`) and `reports/shap_feature_importance.json`; verified additive efficiency and Lundberg TreeSHAP equivalence in `backend/tests/test_xai_shap_equivalence.py` (10/10 passed).
 
 ---
 
