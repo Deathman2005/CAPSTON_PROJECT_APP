@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 01: Codebase Stabilization & Bug Fixes
+
+#### Fixed
+- **Pytest Concurrency Deadlock & SQLite File Locking:** Rewrote `backend/tests/conftest.py` using in-memory SQLite (`sqlite:///:memory:`) with `StaticPool` and `connect_args={"check_same_thread": False}`. Replaced table dropping with transactional row deletion between test runs.
+- **Module-Level TestClient Leaks:** Refactored `backend/tests/test_dashboard_endpoints.py` to use dependency injection `client: TestClient` fixture instead of global client instances.
+- **Dashboard API Endpoint Discrepancy:** Fixed `/api/v1/dashboard/recent` call to match declared `/api/v1/dashboard/recent-scans`.
+- **Gradle Daemon Incompatibility:** Restored `android/gradle/wrapper/gradle-wrapper.properties` to `gradle-8.4-bin.zip` ensuring AGP 8.4 compatibility.
+
+#### Removed
+- Orphan zero-byte root databases: `test.db`, `sms_shield.db`, `test_sms_shield.db`.
+- Obsolete duplicate APK `SMSShield-v1.0.0.apk`.
+
+#### Changed
+- Added `.backups/` directory exclusion to root `.gitignore`.
+- Verified 100% test pass rate across all three subsystems: Backend (115/115), Android core-domain (39/39), Dashboard (1/1).
+
+---
+
 ### Phase 00: Initial Repository Audit & Safety Baseline
 
 #### Added

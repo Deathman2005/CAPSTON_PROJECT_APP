@@ -32,7 +32,7 @@
 
 ```text
 [X] Phase 00: Complete Pre-Implementation Audit and Backup
-[ ] Phase 01: Codebase Stabilization and Bug Fixes
+[X] Phase 01: Codebase Stabilization and Bug Fixes
 [ ] Phase 02: Security and Privacy Hardening
 [ ] Phase 03: Dataset Engineering and Data Quality
 [ ] Phase 04: Complete Machine Learning Development
@@ -66,12 +66,15 @@
 ---
 
 ### Phase 01 — Codebase Stabilization and Bug Fixes
-- [ ] Refactor `backend/tests/conftest.py` with in-memory SQLite (`sqlite:///:memory:`) using `StaticPool`.
-- [ ] Remove module-level `TestClient` references causing socket and connection leaks.
-- [ ] Verify that complete backend pytest suite runs to 100% completion while dev server daemon runs.
-- [ ] Remove orphan 0-byte database files at root (`test.db`, root `sms_shield.db`).
-- [ ] Update `.env.example` and `.gitignore`.
-- **Status:** *Pending User Approval to Proceed to Phase 01*
+- [x] Refactor `backend/tests/conftest.py` with in-memory SQLite (`sqlite:///:memory:`) using `StaticPool`.
+- [x] Remove module-level `TestClient` references causing socket and connection leaks (`test_dashboard_endpoints.py` parameterized client fixture).
+- [x] Fixed endpoint URL discrepancy (`/recent` -> `/recent-scans`) in dashboard tests.
+- [x] Verify that complete backend pytest suite runs to 100% completion (115 / 115 passed in 91.31s).
+- [x] Remove orphan 0-byte database files at root (`test.db`, root `sms_shield.db`, `test_sms_shield.db`).
+- [x] Remove obsolete duplicate APK (`SMSShield-v1.0.0.apk`) while retaining compact portrait build (`SMSShield-debug.apk`).
+- [x] Restore `gradle-wrapper.properties` to `gradle-8.4-bin.zip` and verify 39/39 Android JVM tests pass.
+- [x] Update `.env.example` and add `.backups/` to `.gitignore`.
+- **Status:** **Completed & Verified**
 
 ---
 

@@ -5,14 +5,10 @@ from datetime import datetime, timezone
 import pytest
 from starlette.testclient import TestClient
 
-from app.main import app
 from app.models.scan import ScanRecord
-from app.core.database import get_db
-
-client = TestClient(app)
 
 
-def test_get_dashboard_stats_empty(db_session):
+def test_get_dashboard_stats_empty(client: TestClient, db_session):
     response = client.get("/api/v1/dashboard/stats")
     assert response.status_code == 200
     data = response.json()
@@ -25,7 +21,7 @@ def test_get_dashboard_stats_empty(db_session):
     assert "avg_risk_score" in data
 
 
-def test_get_dashboard_stats_populated(db_session):
+def test_get_dashboard_stats_populated(client: TestClient, db_session):
     # Insert dummy scan records
     rec1 = ScanRecord(
         id=uuid.uuid4(),
@@ -65,7 +61,7 @@ def test_get_dashboard_stats_populated(db_session):
     assert data["total_urls_scanned"] >= 1
 
 
-def test_get_recent_scans_zero_raw_text_leak(db_session):
+def test_get_recent_scans_zero_raw_text_leak(client: TestClient, db_session):
     sensitive_word = "SUPER_SECRET_OTP_9981"
     rec = ScanRecord(
         id=uuid.uuid4(),
@@ -102,7 +98,7 @@ def test_get_recent_scans_zero_raw_text_leak(db_session):
     assert "message_text" not in first_item
 
 
-def test_get_threat_distribution(db_session):
+def test_get_threat_distribution(client: TestClient, db_session):
     response = client.get("/api/v1/dashboard/threat-distribution")
     assert response.status_code == 200
     data = response.json()
@@ -113,4 +109,3 @@ def test_get_threat_distribution(db_session):
     assert "MALICIOUS" in names
     assert "SUSPICIOUS" in names
     assert "UNKNOWN" in names
-

@@ -46,6 +46,9 @@ htmlcov/
 *.db
 *.sqlite
 
+# Backups
+.backups/
+
 # Node & Frontend
 node_modules/
 npm-debug.log*
