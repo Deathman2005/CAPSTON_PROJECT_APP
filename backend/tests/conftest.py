@@ -15,6 +15,8 @@ from app.core.database import get_db
 import app.core.database as db_module
 from app.main import app
 from app.models.base import Base
+from app.core.security import create_access_token
+from app.core.limiter import limiter
 
 # Create a shared in-memory SQLite engine with StaticPool
 TEST_DATABASE_URL = "sqlite:///:memory:"
@@ -55,6 +57,15 @@ def setup_test_database():
     Base.metadata.drop_all(bind=test_engine)
 
 
+@pytest.fixture(autouse=True)
+def reset_limiter_for_tests():
+    """Ensure limiter is disabled by default for unit tests to prevent cross-test rate limit bleed."""
+    was_enabled = limiter.enabled
+    limiter.enabled = False
+    yield
+    limiter.enabled = was_enabled
+
+
 @pytest.fixture
 def db_session():
     """Yield a clean database session for a test, with cleanup."""
@@ -74,3 +85,15 @@ def client():
     """Yield a TestClient for testing FastAPI endpoints."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def admin_token() -> str:
+    """Yield a valid JWT access token for admin endpoints."""
+    return create_access_token(subject="admin", role="admin")
+
+
+@pytest.fixture
+def auth_headers(admin_token: str) -> dict:
+    """Yield Authorization headers with valid admin Bearer token."""
+    return {"Authorization": f"Bearer {admin_token}"}

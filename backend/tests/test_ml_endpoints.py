@@ -36,9 +36,16 @@ def test_get_datasets_endpoint(client: TestClient):
     assert ds1["record_count"] > 0
 
 
-def test_retrain_endpoint(client: TestClient):
-    """Verify POST /api/v1/ml/retrain executes pipeline and returns updated model."""
+def test_retrain_endpoint_unauthorized(client: TestClient):
+    """Verify POST /api/v1/ml/retrain rejects unauthenticated requests with 401."""
     response = client.post("/api/v1/ml/retrain")
+    assert response.status_code == 401
+    assert "detail" in response.json()
+
+
+def test_retrain_endpoint(client: TestClient, auth_headers: dict):
+    """Verify POST /api/v1/ml/retrain executes pipeline and returns updated model with admin auth."""
+    response = client.post("/api/v1/ml/retrain", headers=auth_headers)
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"

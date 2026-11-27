@@ -5,10 +5,12 @@ import uuid
 import hashlib
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.models.scan import ScanRecord
 from app.schemas.scan import MessageScanRequest, MessageScanResponse
 from app.services.url.normalizer import normalize_and_sanitize_url
@@ -52,9 +54,14 @@ def extract_urls_from_text(text: str) -> List[str]:
     summary="Scan and Analyze SMS Message",
     description="Inspects SMS text using ML NLP classification, threat intelligence, URL lexical ML, and combined risk engine.",
 )
-async def scan_message(request: MessageScanRequest, db: Session = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_SCAN_PER_MINUTE)
+async def scan_message(
+    request: Request,
+    payload: MessageScanRequest,
+    db: Session = Depends(get_db),
+):
     """Evaluate SMS message content and embedded URLs."""
-    text = request.message_text.strip()
+    text = payload.message_text.strip()
     if not text:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -68,7 +75,7 @@ async def scan_message(request: MessageScanRequest, db: Session = Depends(get_db
     ml_result = sms_service.predict(text)
 
     # 2. Extract and inspect embedded URLs
-    urls = request.extracted_urls or extract_urls_from_text(text)
+    urls = payload.extracted_urls or extract_urls_from_text(text)
     checked_urls = []
     threat_intel_evidence = []
     url_lexical_indicators = []
@@ -144,8 +151,8 @@ async def scan_message(request: MessageScanRequest, db: Session = Depends(get_db
         record = ScanRecord(
             id=scan_id,
             timestamp=datetime.now(timezone.utc),
-            source_category=request.source_type,
-            source_package=request.source_package,
+            source_category=payload.source_type,
+            source_package=payload.source_package,
             classification=risk_assessment.classification,
             risk_score=risk_assessment.risk_score,
             confidence=risk_assessment.confidence,

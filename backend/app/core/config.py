@@ -45,6 +45,19 @@ class Settings(BaseSettings):
     GROQ_FALLBACK_MODEL: str = "qwen/qwen3.8-27b"
     GROQ_TIMEOUT_SECONDS: float = 6.0
 
+    # Security & Admin Authentication
+    SECRET_KEY: str = "sms-shield-insecure-dev-secret-key-change-in-production-2026"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: str = "admin123"
+    ADMIN_PASSWORD_HASH: str = ""
+
+    # API Rate Limiting
+    RATE_LIMITING_ENABLED: bool = True
+    RATE_LIMIT_SCAN_PER_MINUTE: str = "30/minute"
+    RATE_LIMIT_AUTH_PER_MINUTE: str = "5/minute"
+
     model_config = SettingsConfigDict(
         env_file=(_ENV_FILE, ".env"),
         env_file_encoding="utf-8",

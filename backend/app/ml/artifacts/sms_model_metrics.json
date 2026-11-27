@@ -1,7 +1,7 @@
 {
   "version_id": "sms_logistic_regression_20261127",
   "algorithm": "logistic_regression",
-  "deployed_at": "2026-11-27T21:57:33.617239+00:00",
+  "deployed_at": "2026-11-27T22:13:51.324025+00:00",
   "metrics": {
     "precision": 0.9167,
     "recall": 1.0,

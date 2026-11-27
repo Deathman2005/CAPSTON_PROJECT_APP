@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 02: Security and Privacy Hardening
+
+#### Added
+- **Admin JWT Authentication:** Implemented `POST /api/v1/auth/login` and `GET /api/v1/auth/me` with bcrypt password hashing and HS256 signed tokens (`app/core/security.py`, `app/schemas/auth.py`, `app/api/v1/endpoints/auth.py`).
+- **Administrative Route Protection:** Enforced `get_current_admin` Bearer token authentication across `POST /api/v1/ml/retrain` and all dashboard telemetry routes (`/api/v1/dashboard/stats`, `/recent-scans`, `/threat-distribution`), returning HTTP 401 on missing/invalid tokens and HTTP 403 on non-admin roles.
+- **SlowAPI Rate Limiting:** Enforced IP-based rate limiting on `/api/v1/scan/*` (30 req/min) and `/api/v1/auth/login` (5 req/min) with HTTP 429 Too Many Requests responses.
+- **Defensive HTTP Middleware:** Added `nosniff`, `DENY` frame options, X-XSS protection, and production HSTS headers to all outbound responses.
+- **SSRF Engine Hardening:** Extended `app/services/url/ssrf_protector.py` to unmap and inspect IPv4-mapped IPv6 addresses (`::ffff:127.0.0.1`, `::ffff:169.254.169.254`), AWS IMDSv2 IPv6 metadata (`fd00:ec2::254`), integer/hex obfuscated IP formats (`2130706433`, `0x7f000001`), and bracketed IPv6 URL parsing.
+- **New Test Suites:** Added `test_auth_endpoints.py` (8 tests), `test_rate_limiting.py` (2 tests), and 5 new SSRF regression tests in `test_ssrf_protection.py`.
+
+#### Changed
+- Updated `backend/requirements.txt` and `.env.example` with `pyjwt`, `bcrypt`, `slowapi`, and security configuration options.
+- Refactored `scan_message.py`, `scan_url.py`, and `scan_qr.py` handler signatures to accept `Request` for slowapi inspection without modifying public JSON API schemas.
+- Full test pass rate increased to **131 / 131 passed (100%)** in backend pytest.
+
+---
+
 ### Phase 01: Codebase Stabilization & Bug Fixes
 
 #### Fixed

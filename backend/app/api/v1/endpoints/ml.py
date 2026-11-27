@@ -3,8 +3,9 @@
 import os
 import json
 from typing import List
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.core.security import get_current_admin
 from app.ml.dataset import DatasetManager
 from app.ml.trainer import SmsModelTrainer
 from app.ml.service import SmsClassifierService, ARTIFACTS_DIR, METRICS_PATH
@@ -82,7 +83,7 @@ def get_datasets():
     summary="Trigger Model Retraining",
     description="Executes training pipeline across model candidates and deploys winning models.",
 )
-def retrain_models():
+def retrain_models(current_admin: str = Depends(get_current_admin)):
     """Retrain and evaluate both SMS and URL classification algorithms."""
     # Retrain SMS model
     sms_trainer = SmsModelTrainer()

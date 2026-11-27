@@ -127,3 +127,39 @@ def test_valid_public_domain_resolution_via_mock():
         ips = resolve_and_validate_hostname("secure-banking-portal.org")
         assert "93.184.216.34" in ips
 
+
+def test_block_ipv4_mapped_ipv6_ssrf():
+    """Verify that IPv4-mapped IPv6 addresses (::ffff:127.0.0.1 and metadata) are blocked."""
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://[::ffff:127.0.0.1]/admin")
+
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://[::ffff:169.254.169.254]/latest/meta-data/")
+
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://[::ffff:192.168.1.1]/router")
+
+
+def test_block_cloud_metadata_ipv6_imds():
+    """Verify that AWS IMDSv2 IPv6 metadata endpoint (fd00:ec2::254) is blocked."""
+    with pytest.raises(SSRFViolationError, match="Prohibited destination|prohibited"):
+        validate_url_for_safe_inspection("http://[fd00:ec2::254]/latest/meta-data/")
+
+
+def test_block_integer_and_hex_obfuscated_ips():
+    """Verify that integer (2130706433) and hex (0x7f000001) IP representations are blocked."""
+    # 2130706433 == 127.0.0.1
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://2130706433/internal")
+
+    # 0x7f000001 == 127.0.0.1
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://0x7f000001/internal")
+
+
+def test_block_bracketed_ipv6_loopback():
+    """Verify bracketed IPv6 loopback URL syntax is correctly parsed and rejected."""
+    with pytest.raises(SSRFViolationError, match="Prohibited destination"):
+        validate_url_for_safe_inspection("http://[::1]:8080/metrics")
+
+

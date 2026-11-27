@@ -1,8 +1,10 @@
 """API endpoint for QR code security inspection and UPI payment intent analysis."""
 
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
+from app.core.config import settings
+from app.core.limiter import limiter
 from app.schemas.qr import QrScanRequest, QrScanResponse
 from app.services.upi.qr_decoder import QrDecoderService
 
@@ -16,9 +18,10 @@ qr_service = QrDecoderService.get_instance()
     summary="Scan and Analyze QR Code or UPI Intent",
     description="Inspects QR code payloads for UPI payment scams, payee VPA impersonation, deceptive credit lures, or embedded phishing URLs.",
 )
-async def scan_qr(request: QrScanRequest):
+@limiter.limit(settings.RATE_LIMIT_SCAN_PER_MINUTE)
+async def scan_qr(request: Request, payload: QrScanRequest):
     """Evaluates QR code content string for financial payment scams and phishing."""
-    content = request.qr_content.strip()
+    content = payload.qr_content.strip()
     if not content:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

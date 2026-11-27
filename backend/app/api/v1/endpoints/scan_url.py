@@ -2,10 +2,12 @@
 
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.models.scan import UrlScanResult, ThreatProviderResult
 from app.schemas.scan import UrlScanRequest, UrlScanResponse, ProviderResultSchema
 from app.services.url.normalizer import normalize_and_sanitize_url
@@ -26,9 +28,14 @@ url_service = UrlClassifierService.get_instance()
     summary="Scan and Analyze URL",
     description="Normalizes URL, verifies SSRF safety, queries threat intelligence feeds, evaluates lexical ML features, and synthesizes combined risk.",
 )
-async def scan_url(request: UrlScanRequest, db: Session = Depends(get_db)):
+@limiter.limit(settings.RATE_LIMIT_SCAN_PER_MINUTE)
+async def scan_url(
+    request: Request,
+    payload: UrlScanRequest,
+    db: Session = Depends(get_db),
+):
     """Evaluate target URL for phishing, malware, and social engineering threats."""
-    raw_url = request.url.strip()
+    raw_url = payload.url.strip()
 
     # 1. Normalization & Sanitization
     try:

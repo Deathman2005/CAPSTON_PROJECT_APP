@@ -7,6 +7,7 @@ from sqlalchemy import select, func, desc
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_admin
 from app.models.scan import ScanRecord
 from app.schemas.dashboard import (
     DashboardStatsResponse,
@@ -20,7 +21,10 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
 @router.get("/stats", response_model=DashboardStatsResponse)
-def get_dashboard_stats(db: Session = Depends(get_db)):
+def get_dashboard_stats(
+    db: Session = Depends(get_db),
+    current_admin: str = Depends(get_current_admin),
+):
     """
     Returns aggregate statistics across all processed SMS and URL scans.
     NON-NEGOTIABLE PRIVACY: Strictly statistical aggregates; zero message content.
@@ -84,6 +88,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 def get_recent_scans(
     limit: int = Query(default=20, ge=1, le=100, description="Max audit entries to retrieve"),
     db: Session = Depends(get_db),
+    current_admin: str = Depends(get_current_admin),
 ):
     """
     Retrieves latest scan inquiries for audit tracking.
@@ -117,7 +122,10 @@ def get_recent_scans(
 
 
 @router.get("/threat-distribution", response_model=ThreatDistributionResponse)
-def get_threat_distribution(db: Session = Depends(get_db)):
+def get_threat_distribution(
+    db: Session = Depends(get_db),
+    current_admin: str = Depends(get_current_admin),
+):
     """
     Returns breakdown of scans by security classification and source channels for charting.
     """

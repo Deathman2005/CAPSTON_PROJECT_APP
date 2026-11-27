@@ -10,9 +10,9 @@
 
 | Issue ID | Affected Subsystem | Severity | Status | Planned Phase |
 | :--- | :--- | :--- | :--- | :--- |
-| **ISSUE-01** | Backend Testing / Database Isolation | High | Open | Phase 01 |
-| **ISSUE-02** | Backend Security / Authentication | Critical | Open | Phase 02 |
-| **ISSUE-03** | Backend Security / Rate Limiting | High | Open | Phase 02 |
+| **ISSUE-01** | Backend Testing / Database Isolation | High | **Resolved** | Phase 01 |
+| **ISSUE-02** | Backend Security / Authentication | Critical | **Resolved** | Phase 02 |
+| **ISSUE-03** | Backend Security / Rate Limiting | High | **Resolved** | Phase 02 |
 | **ISSUE-04** | Machine Learning / Corpus & XGBoost | High | Open | Phase 03 & 04 |
 | **ISSUE-05** | Explainable AI / SHAP Integration | Medium | Open | Phase 05 |
 | **ISSUE-06** | UPI Detection / App Boundary | High | Open | Phase 06 & 08 |
@@ -20,7 +20,7 @@
 | **ISSUE-08** | Database / Alembic Migrations | Medium | Open | Phase 07 |
 | **ISSUE-09** | Admin Dashboard / Auth & Control | Medium | Open | Phase 10 |
 | **ISSUE-10** | DevOps & CI/CD Pipeline | Low | Open | Phase 12 |
-| **ISSUE-11** | Workspace Hygiene / Redundant Files | Low | Open | Phase 01 |
+| **ISSUE-11** | Workspace Hygiene / Redundant Files | Low | **Resolved** | Phase 01 |
 
 ---
 
