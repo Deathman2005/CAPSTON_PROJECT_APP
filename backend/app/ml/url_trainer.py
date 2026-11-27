@@ -12,6 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from xgboost import XGBClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     precision_score,
@@ -24,6 +25,7 @@ from sklearn.metrics import (
 )
 
 from app.ml.url_features import UrlFeatureExtractor
+from app.ml.dataset import DatasetManager
 
 logger = logging.getLogger("smsshield.ml.url_trainer")
 
@@ -115,7 +117,10 @@ class UrlModelTrainer:
 
     def train_and_evaluate(self) -> Dict[str, Any]:
         """Runs model comparison across candidate classifiers."""
-        train_df, val_df, test_df = self.load_and_split_data()
+        try:
+            train_df, val_df, test_df = DatasetManager.load_precomputed_splits("url")
+        except Exception:
+            train_df, val_df, test_df = self.load_and_split_data()
 
         X_train = train_df["url"].tolist()
         y_train = train_df["label"].tolist()
@@ -139,6 +144,19 @@ class UrlModelTrainer:
             "hist_gradient_boosting": Pipeline([
                 ("features", UrlFeatureExtractor()),
                 ("classifier", HistGradientBoostingClassifier(max_iter=100, random_state=self.random_state)),
+            ]),
+            "xgboost": Pipeline([
+                ("features", UrlFeatureExtractor()),
+                (
+                    "classifier",
+                    XGBClassifier(
+                        n_estimators=60,
+                        max_depth=4,
+                        learning_rate=0.1,
+                        eval_metric="logloss",
+                        random_state=self.random_state,
+                    ),
+                ),
             ]),
         }
 
@@ -174,6 +192,7 @@ class UrlModelTrainer:
             "deployed_at": datetime.now(timezone.utc).isoformat(),
             "metrics": best_metrics,
             "all_candidates": comparison_results,
+            "dataset_records": len(train_df) + len(val_df) + len(test_df),
             "train_size": len(X_train),
             "test_size": len(X_test),
         }

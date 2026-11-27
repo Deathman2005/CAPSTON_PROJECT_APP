@@ -16,6 +16,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.calibration import CalibratedClassifierCV
+from xgboost import XGBClassifier
 from sklearn.metrics import (
     precision_score,
     recall_score,
@@ -111,9 +112,14 @@ class SmsModelTrainer:
         5. Evaluates metrics strictly on unseen test partition
         6. Serializes winner to disk
         """
-        # 1. Load dataset
-        df = DatasetManager.load_dataset()
-        train_df, val_df, test_df = DatasetManager.split_data(df, random_state=self.random_state)
+        # 1. Load dataset (prefer precomputed leak-free splits)
+        try:
+            train_df, val_df, test_df = DatasetManager.load_precomputed_splits("sms")
+            total_records = len(train_df) + len(val_df) + len(test_df)
+        except Exception:
+            df = DatasetManager.load_dataset()
+            total_records = len(df)
+            train_df, val_df, test_df = DatasetManager.split_data(df, random_state=self.random_state)
 
         # 2. Preprocess text
         X_train_raw = train_df["text"].tolist()
@@ -162,6 +168,19 @@ class SmsModelTrainer:
                     ),
                 ),
             ]),
+            "xgboost": Pipeline([
+                ("features", build_feature_pipeline()),
+                (
+                    "classifier",
+                    XGBClassifier(
+                        n_estimators=100,
+                        max_depth=6,
+                        learning_rate=0.1,
+                        eval_metric="logloss",
+                        random_state=self.random_state,
+                    ),
+                ),
+            ]),
         }
 
         comparison_results: Dict[str, Any] = {}
@@ -198,7 +217,7 @@ class SmsModelTrainer:
             "deployed_at": datetime.now(timezone.utc).isoformat(),
             "metrics": best_metrics,
             "all_candidates": comparison_results,
-            "dataset_records": len(df),
+            "dataset_records": total_records,
             "train_size": len(X_train),
             "test_size": len(X_test),
         }

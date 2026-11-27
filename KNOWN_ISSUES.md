@@ -13,7 +13,7 @@
 | **ISSUE-01** | Backend Testing / Database Isolation | High | **Resolved** | Phase 01 |
 | **ISSUE-02** | Backend Security / Authentication | Critical | **Resolved** | Phase 02 |
 | **ISSUE-03** | Backend Security / Rate Limiting | High | **Resolved** | Phase 02 |
-| **ISSUE-04** | Machine Learning / Corpus & XGBoost | High | In Progress (Corpus resolved in Phase 03) | Phase 03 & 04 |
+| **ISSUE-04** | Machine Learning / Corpus & XGBoost | High | **Resolved** | Phase 03 & 04 |
 | **ISSUE-05** | Explainable AI / SHAP Integration | Medium | Open | Phase 05 |
 | **ISSUE-06** | UPI Detection / App Boundary | High | Open | Phase 06 & 08 |
 | **ISSUE-07** | Android Client / Offline Fallback | Medium | Open | Phase 08 |

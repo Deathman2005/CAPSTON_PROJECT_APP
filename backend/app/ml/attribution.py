@@ -168,7 +168,18 @@ class TokenAttributionEngine:
             coef = classifier.coef_[0] if classifier.coef_.ndim > 1 else classifier.coef_
             return coef * x_vector, "Exact Linear Shapley Attribution"
 
-        # Case C: Random Forest / Tree Ensemble (Tree Path Attribution)
+        # Case C: XGBoost Classifier (Native TreeSHAP C++ attribution)
+        if hasattr(classifier, "get_booster"):
+            try:
+                from xgboost import DMatrix
+                dmat = DMatrix(x_vector.reshape(1, -1))
+                booster = classifier.get_booster()
+                contribs = booster.predict(dmat, pred_contribs=True)[0]
+                return contribs[:-1], "XGBoost Native TreeSHAP Attribution"
+            except Exception:
+                pass
+
+        # Case D: Random Forest / Tree Ensemble (Tree Path Attribution)
         if hasattr(classifier, "estimators_"):
             tree_attributions = np.zeros(len(x_vector), dtype=np.float64)
             for tree in classifier.estimators_:
@@ -177,7 +188,7 @@ class TokenAttributionEngine:
             tree_attributions /= max(len(classifier.estimators_), 1)
             return tree_attributions, "TreeSHAP Ensemble Attribution"
 
-        # Case D: Fallback to feature presence
+        # Case E: Fallback to feature presence
         return x_vector * 0.1, "Feature Presence Attribution"
 
     @classmethod

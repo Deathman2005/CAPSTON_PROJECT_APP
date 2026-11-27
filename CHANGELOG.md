@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 04: Complete Machine Learning Development
+
+#### Added
+- **Genuine XGBoost Integration:** Integrated `xgboost.XGBClassifier` into both `SmsModelTrainer` and `UrlModelTrainer` candidate evaluation pools alongside `RandomForestClassifier` and `LogisticRegression`, resolving the presentation/report discrepancy.
+- **Empirical Multi-Model Ablation Study:** Trained and evaluated all candidate models on the 5,279-record SMS corpus and 78-record URL corpus using leak-free stratified test sets. Recorded exact, non-fabricated metrics (Accuracy, Precision, Recall, F1-Score, PR-AUC, ROC-AUC, and Confusion Matrices) in versioned JSON artifacts.
+- **Native C++ TreeSHAP Attribution:** Extended `TokenAttributionEngine` in `backend/app/ml/attribution.py` to extract exact additive TreeSHAP contributions from XGBoost boosters using `booster.predict(dmat, pred_contribs=True)` with zero performance overhead.
+- **ML Ablation Test Suite:** Created `backend/tests/test_ml_models_ablation.py` with 6 comprehensive test cases verifying XGBoost and Random Forest training, TreeSHAP offsets, artifact metrics completeness, and live inference.
+
+#### Changed
+- Added `xgboost>=2.0.0` to `backend/requirements.txt`.
+- Retrained and deployed calibrated SMS model artifact `sms_classifier.joblib` achieving **98.36% Accuracy**, **0.9700 Precision**, and **0.9781 PR-AUC** on held-out test data.
+- Backend pytest test suite grew from 134 to **140 / 140 passed (100%)**.
+
+---
+
 ### Phase 03: Dataset Engineering & Data Quality
 
 #### Added

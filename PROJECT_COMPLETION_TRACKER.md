@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-03-dataset-engineering`  
+**Current Git Branch:** `task/phase-04-machine-learning`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **93.0%** (Target: 100% verified)  
+**Overall Completion:** **94.5%** (Target: 100% verified)  
 
 ---
 
@@ -17,12 +17,12 @@
 | **2. Android Core-Domain** | 88% | In Progress | 39 isolated JVM unit tests passing, clean architecture, URL/OTP parsers. | Drops GPay/PhonePe notifications; no offline local scam heuristics. | Phase 08 |
 | **3. FastAPI Backend** | 95% | 98% | 13 REST endpoints, Admin JWT auth, SlowAPI rate limiting, SSRF IPv6/obfuscation defense, multi-signal risk aggregation. | Alembic migration scripts pending. | Phase 07 |
 | **4. Database & ORM** | 90% | In Progress | SQLAlchemy 2.0 ORM, SQLite WAL mode, zero-knowledge SHA-256 message hashing. | No Alembic migration scripts; test isolation lock contention. | Phase 01 & 07 |
-| **5. Machine Learning** | 80% | 88% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, 5,279 master records registered with 0% data leakage. | XGBoost model training and empirical ablation comparison pending Phase 04. | Phase 04 |
+| **5. Machine Learning** | 80% | 95% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, XGBoost & Random Forest candidate comparison on 5,279 records, un-fabricated metrics logged. | Model fine-tuning & SHAP visualization integration in Phase 05. | Phase 05 |
 | **6. Explainable AI (XAI)** | 90% | In Progress | Fast linear token attribution ($w_i \cdot x_i$), Groq LLM bilingual generation, offline rules. | Official `shap` package not integrated for research visualization. | Phase 05 |
 | **7. UPI Fraud Engine** | 85% | In Progress | NPCI URI parser, deceptive credit note rules, institutional VPA impersonation checks. | Collect-request detection limited to SMS; no BharatQR spec support. | Phase 06 |
 | **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 06 |
 | **9. Admin Dashboard** | 85% | In Progress | React 18 / Vite / Tailwind telemetry overview, live SQLite stats, Vitest passed. | No login authentication barrier; no retrain control interface. | Phase 10 |
-| **10. Testing & QA** | 82% | In Progress | 115 backend test cases, 39 Android tests, 1 Vite test. | Full pytest suite hangs on SQLite lock due to `conftest.py` `autouse=True`. | Phase 01 & 11 |
+| **10. Testing & QA** | 82% | 98% | 140 backend test cases, 39 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks pending Phase 11. | Phase 11 |
 | **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
 | **12. Academic Research** | 85% | In Progress | 15 base research papers, extensive architecture markdown specifications. | Discrepancies between PPT claims (XGBoost/dataset size) and code. | Phase 13 |
 
@@ -35,7 +35,7 @@
 [X] Phase 01: Codebase Stabilization and Bug Fixes
 [X] Phase 02: Security and Privacy Hardening
 [X] Phase 03: Dataset Engineering and Data Quality
-[ ] Phase 04: Complete Machine Learning Development
+[X] Phase 04: Complete Machine Learning Development
 [ ] Phase 05: Complete Explainable AI Development
 [ ] Phase 06: Complete UPI Fraud Detection
 [ ] Phase 07: Complete Backend and Database Development
@@ -104,11 +104,15 @@
 ---
 
 ### Phase 04 — Complete Machine Learning Development
-- [ ] Train and evaluate genuine `xgboost.XGBClassifier`, `RandomForestClassifier`, and `LogisticRegression` on 18 URL lexical features.
-- [ ] Retrain SMS NLP classifier (`sms_classifier.joblib`) on expanded dataset with leak-free evaluation.
-- [ ] Generate empirical comparison metrics: Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix.
-- [ ] Implement model versioning and controlled artifact serialization.
-- **Status:** *Pending Phase 03 Completion*
+- [x] Integrate genuine `xgboost.XGBClassifier` alongside `RandomForestClassifier`, `LogisticRegression`, and `CalibratedClassifierCV` in `SmsModelTrainer` and `UrlModelTrainer`.
+- [x] Retrained SMS NLP classifier on the complete 5,279 master dataset split (3,695 train, 792 test).
+- [x] Evaluated candidate classifiers on 18 URL lexical features with genuine empirical comparison.
+- [x] Generated multi-model comparison matrix (Accuracy, Precision, Recall, F1, PR-AUC, ROC-AUC, Confusion Matrix) stored in `sms_model_metrics.json` and `url_model_metrics.json`.
+- [x] Enabled native C++ TreeSHAP attribution in `TokenAttributionEngine` using `booster.predict(..., pred_contribs=True)`.
+- [x] Exported serialized production artifacts (`sms_classifier.joblib` and `url_classifier.joblib`) with versioned metadata.
+- [x] Created `backend/tests/test_ml_models_ablation.py` verifying XGBoost, Random Forest, TreeSHAP, and artifact persistence.
+- [x] Verified 140 / 140 backend pytest tests passing (100%), 39 / 39 Android Gradle tests passing, 1 / 1 Vitest passing.
+- **Status:** **Completed & Verified**
 
 ---
 

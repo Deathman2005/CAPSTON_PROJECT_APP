@@ -24,9 +24,9 @@ class ModelVersionSchema(BaseModel):
     algorithm: str
     deployed_at: str
     metrics: ModelMetricsSchema
-    dataset_records: int
-    train_size: int
-    test_size: int
+    dataset_records: int = 0
+    train_size: int = 0
+    test_size: int = 0
     all_candidates: Dict[str, Any] = Field(default_factory=dict)
 
 
