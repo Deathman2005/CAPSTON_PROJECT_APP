@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 06: Complete UPI Fraud Detection
+
+#### Added
+- **Full NPCI UPI URI Specification Parser (`app/services/upi/parser.py`):** Extended `UpiIntentParser` to decompose and validate all standard parameters (`pa`, `pn`, `mc`, `tr`, `tn`, `am`, `cu`, `mode`, `url`, `orgid`, `sign`, `mid`, `msid`, `mtid`) with strict URL-decoding and NPCI VPA syntax checking.
+- **EMVCo BharatQR TLV Specification Decoder (`BharatQrParser`):** Added native Merchant-Presented EMVCo TLV parser extracting VPA (Tag 26 subtag 01), MCC (Tag 52), Currency (Tag 53), Amount (Tag 54), Merchant Name (Tag 59), and Point of Initiation (Tag 01).
+- **Standalone VPA Regex Extractor:** Implemented `extract_vpa_addresses` with regex parsing and strict email domain exclusion (`gmail.com`, `yahoo.com`, `outlook.com`), reliably isolating payment handles from message text.
+- **Collect Request & Fraud Note Heuristics (`app/services/upi/risk_analyzer.py`):** Added detection for collect requests (mode 05 or collect keywords) paired with deceptive credit/refund lures (`won`, `cashback`, `refund`, `lottery`, `credited`), micro-payment reverse mandate probes (₹1.00 lure), and institutional payee impersonation (brand names mapped to personal phone wallets).
+- **User Feedback Submission Endpoint (`POST /api/v1/scan/feedback`):** Implemented privacy-safe user reporting endpoint storing false positive and false negative reports in `user_feedback` database table with SHA-256 content hashing.
+- **SMS & UPI Multi-Signal Integration (`POST /api/v1/scan/message`):** Integrated automatic VPA extraction and UPI deep-link risk inspection into the message scanner endpoint, elevating scam risk when payment handles are paired with credit promises.
+- **Comprehensive UPI Test Suite:** Created `backend/tests/test_upi_fraud_enhancements.py` with 10 test cases verifying parameter parsing, BharatQR TLV decoding, VPA extraction, collect request heuristics, feedback quarantine, and SMS scanner integration.
+
+#### Changed
+- Backend pytest test suite grew from 150 to **160 / 160 passed (100%)**.
+
+---
+
 ### Phase 05: Complete Explainable AI (XAI) Development
 
 #### Added

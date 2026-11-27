@@ -210,3 +210,25 @@ class UserSetting(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     retention_days: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     monitoring_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
+
+class UserFeedback(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """
+    Quarantine repository for user false positive and false negative reports.
+    Permits continuous evaluation and quarantine triage while preserving user privacy.
+    """
+
+    __tablename__ = "user_feedback"
+
+    scan_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid(as_uuid=True), nullable=True, index=True)
+    content_type: Mapped[str] = mapped_column(String(32), nullable=False)  # 'sms', 'url', 'qr', 'upi'
+    content_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)  # SHA-256
+    reported_verdict: Mapped[str] = mapped_column(String(32), nullable=False)  # 'legitimate' or 'scam'
+    system_verdict: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    comments: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    quarantine_status: Mapped[str] = mapped_column(String(32), default="pending_review", nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+

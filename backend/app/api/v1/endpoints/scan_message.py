@@ -21,6 +21,8 @@ from app.ml.service import SmsClassifierService
 from app.ml.url_service import UrlClassifierService
 from app.services.risk_engine.engine import CombinedRiskEngine
 from app.services.explanation.groq_service import GroqExplanationService
+from app.services.upi.parser import UpiIntentParser
+from app.services.upi.risk_analyzer import UpiRiskAnalyzer
 
 router = APIRouter(prefix="/scan", tags=["message-scanner"])
 aggregator = ThreatAggregator()
@@ -115,6 +117,35 @@ async def scan_message(
             worst_threat_status = ProviderThreatStatus.SUSPICIOUS
             max_threat_score = max(max_threat_score, 70.0)
 
+    # 2.5 Extract and inspect embedded VPAs or UPI deep-links
+    upi_evidence = []
+    max_upi_risk = 0.0
+    extracted_vpas = UpiIntentParser.extract_vpa_addresses(text)
+    lower_text = text.lower()
+
+    # Check for direct UPI deep-link in text
+    if "upi://" in lower_text:
+        upi_match = re.search(r"upi://[^\s\"\'<>]+", text, re.IGNORECASE)
+        if upi_match:
+            parsed_intent = UpiIntentParser.parse(upi_match.group(0))
+            intent_assessment = UpiRiskAnalyzer.evaluate(parsed_intent)
+            upi_evidence.extend(intent_assessment.indicators)
+            max_upi_risk = max(max_upi_risk, intent_assessment.risk_score)
+
+    # Check standalone VPAs paired with social engineering lures
+    if extracted_vpas:
+        credit_lures = ["won", "cashback", "refund", "claim", "prize", "lottery", "approve", "collect", "pin", "credited"]
+        matched_lure_words = [kw for kw in credit_lures if kw in lower_text]
+        if matched_lure_words:
+            upi_evidence.append(
+                f"Deceptive Payment Address Detected: Message includes VPA '{extracted_vpas[0]}' alongside credit/refund promise ('{matched_lure_words[0]}'). "
+                "Approving a collect request or entering a UPI PIN debits funds, never credits them."
+            )
+            max_upi_risk = max(max_upi_risk, 92.0)
+        else:
+            upi_evidence.append(f"Contains payment address: {extracted_vpas[0]}")
+            max_upi_risk = max(max_upi_risk, 20.0)
+
     # 3. Combined Multi-Signal Risk Engine
     risk_assessment = CombinedRiskEngine.evaluate(
         sms_nlp_score=ml_result.risk_score,
@@ -131,6 +162,15 @@ async def scan_message(
         url_model_version=url_version,
         has_urls=len(urls) > 0,
     )
+
+    # Elevate verdict if high-risk UPI scam is detected
+    if upi_evidence:
+        risk_assessment.reasons.extend(upi_evidence)
+    if max_upi_risk >= 85.0:
+        risk_assessment.risk_score = max(risk_assessment.risk_score, max_upi_risk)
+        risk_assessment.classification = "MALICIOUS"
+        risk_assessment.confidence = max(risk_assessment.confidence, 0.95)
+        risk_assessment.recommendation = "DO NOT ENTER YOUR UPI PIN or approve collect requests. This is a payment drain scam."
 
     # 4. Explainable AI (XAI) Synthesis via Groq with Deterministic Local Fallback
     explanation = groq_service.generate_explanation(

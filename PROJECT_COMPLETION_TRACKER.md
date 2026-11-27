@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-05-explainable-ai`  
+**Current Git Branch:** `task/phase-06-upi-fraud-detection`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **96.0%** (Target: 100% verified)  
+**Overall Completion:** **97.5%** (Target: 100% verified)  
 
 ---
 
@@ -17,14 +17,14 @@
 | **2. Android Core-Domain** | 88% | In Progress | 39 isolated JVM unit tests passing, clean architecture, URL/OTP parsers. | Drops GPay/PhonePe notifications; no offline local scam heuristics. | Phase 08 |
 | **3. FastAPI Backend** | 95% | 98% | 13 REST endpoints, Admin JWT auth, SlowAPI rate limiting, SSRF IPv6/obfuscation defense, multi-signal risk aggregation. | Alembic migration scripts pending. | Phase 07 |
 | **4. Database & ORM** | 90% | In Progress | SQLAlchemy 2.0 ORM, SQLite WAL mode, zero-knowledge SHA-256 message hashing. | No Alembic migration scripts; test isolation lock contention. | Phase 01 & 07 |
-| **5. Machine Learning** | 80% | 96% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, XGBoost & Random Forest candidate comparison on 5,279 records, un-fabricated metrics logged. | Model fine-tuning & SHAP visualization complete. | Phase 06 |
+| **5. Machine Learning** | 80% | 96% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, XGBoost & Random Forest candidate comparison on 5,279 records, un-fabricated metrics logged. | Complete. | Phase 06 |
 | **6. Explainable AI (XAI)** | 90% | 98% | Fast linear token attribution ($w_i \cdot x_i$), official `shap` (v0.54.1), 5 research figures generated, additive efficiency verified, Groq prompt injection defended. | Android Compose XAI view high-contrast indicators in Phase 09. | Phase 06 |
-| **7. UPI Fraud Engine** | 85% | In Progress | NPCI URI parser, deceptive credit note rules, institutional VPA impersonation checks. | Collect-request detection limited to SMS; no BharatQR spec support. | Phase 06 |
-| **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 06 |
+| **7. UPI Fraud Engine** | 85% | 98% | Complete NPCI URI parser, BharatQR EMVCo TLV decoder, standalone VPA regex extractor, collect request heuristics, user feedback quarantine endpoint. | Android UPI app notification monitoring in Phase 08. | Phase 08 |
+| **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 07 |
 | **9. Admin Dashboard** | 85% | In Progress | React 18 / Vite / Tailwind telemetry overview, live SQLite stats, Vitest passed. | No login authentication barrier; no retrain control interface. | Phase 10 |
-| **10. Testing & QA** | 82% | 99% | 150 backend test cases, 39 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks pending Phase 11. | Phase 11 |
+| **10. Testing & QA** | 82% | 99% | 160 backend test cases, 39 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks pending Phase 11. | Phase 11 |
 | **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
-| **12. Academic Research** | 85% | 92% | 15 base research papers, extensive architecture markdown specifications, publication-ready SHAP plots. | Capstone final paper consistency alignment. | Phase 13 |
+| **12. Academic Research** | 85% | 94% | 15 base research papers, extensive architecture markdown specifications, publication-ready SHAP plots. | Capstone final paper consistency alignment. | Phase 13 |
 
 ---
 
@@ -37,7 +37,7 @@
 [X] Phase 03: Dataset Engineering and Data Quality
 [X] Phase 04: Complete Machine Learning Development
 [X] Phase 05: Complete Explainable AI Development
-[ ] Phase 06: Complete UPI Fraud Detection
+[X] Phase 06: Complete UPI Fraud Detection
 [ ] Phase 07: Complete Backend and Database Development
 [ ] Phase 08: Complete Android Application Development
 [ ] Phase 09: Complete Android Frontend and UI/UX
@@ -130,11 +130,15 @@
 ---
 
 ### Phase 06 — Complete UPI Fraud Detection
-- [ ] Complete NPCI UPI URI parser supporting all standard parameters (`pa`, `pn`, `mc`, `tr`, `tn`, `am`, `cu`, `mode`).
-- [ ] Implement collect-request detection and deceptive refund note heuristics.
-- [ ] Add standalone VPA regex extraction for plain text messages.
-- [ ] Implement user feedback submission endpoint (`/api/v1/scan/feedback`) with quarantine logic.
-- **Status:** *Pending Phase 05 Completion*
+- [x] Complete NPCI UPI URI parser supporting all standard parameters (`pa`, `pn`, `mc`, `tr`, `tn`, `am`, `cu`, `mode`, `url`, `orgid`, `sign`, `mid`, `msid`, `mtid`).
+- [x] Implement EMVCo BharatQR specification TLV decoder (`BharatQrParser`).
+- [x] Implement collect-request detection (mode 05 / collect keywords) and deceptive credit/refund note heuristics.
+- [x] Add standalone VPA regex extraction for plain text messages with strict email address filtering.
+- [x] Implement user feedback submission endpoint (`POST /api/v1/scan/feedback`) with quarantine database persistence.
+- [x] Integrate VPA and UPI deep-link threat detection into SMS message scanner endpoint.
+- [x] Created `backend/tests/test_upi_fraud_enhancements.py` with 10 comprehensive tests.
+- [x] Verified 160 / 160 backend pytest tests passing (100%), 39 / 39 Android Gradle tests passing, 1 / 1 Vitest passing.
+- **Status:** **Completed & Verified**
 
 ---
 

@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Optional, Dict, Any, List, Tuple
 from pydantic import BaseModel, Field
 
-from app.services.upi.parser import UpiIntentParser, UpiIntentDetails
+from app.services.upi.parser import UpiIntentParser, UpiIntentDetails, BharatQrParser
 from app.services.upi.risk_analyzer import UpiRiskAnalyzer, UpiRiskAssessment
 from app.services.explanation.groq_service import GroqExplanationService
 from app.services.explanation.schemas import ExplanationResult
@@ -62,9 +62,11 @@ class QrDecoderService:
 
     @classmethod
     def identify_payload_type(cls, content: str) -> QrPayloadType:
-        """Determines whether QR content is a UPI payment intent, HTTP link, or plain text."""
+        """Determines whether QR content is a UPI payment intent, BharatQR, HTTP link, or plain text."""
         stripped = content.strip().lower()
         if stripped.startswith("upi://pay") or stripped.startswith("upi://"):
+            return QrPayloadType.UPI_INTENT
+        if BharatQrParser.is_emvco_payload(content.strip()):
             return QrPayloadType.UPI_INTENT
         if stripped.startswith("http://") or stripped.startswith("https://") or stripped.startswith("www."):
             return QrPayloadType.URL
