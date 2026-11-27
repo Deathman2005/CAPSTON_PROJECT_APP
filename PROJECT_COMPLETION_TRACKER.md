@@ -1,0 +1,191 @@
+# SMS Shield: Project Completion & Verification Tracker
+
+**Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
+**Application Name:** SMSShield  
+**Root Path:** `D:\projects\CP2`  
+**Current Git Branch:** `task/phase-00-audit-and-baseline`  
+**Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
+**Overall Completion (Baseline):** **89.0%** (Target: 100% verified)  
+
+---
+
+## Subsystem Completion Status Overview
+
+| Subsystem / Component | Baseline Status | Current Status | Completed Capabilities | Critical Blockers & Incomplete Items | Target Phase |
+| :--- | :---: | :---: | :--- | :--- | :---: |
+| **1. Android Frontend** | 92% | In Progress | 5 Compose screens, dark cyber theme, annotated text spans, 220dp QR viewfinder. | Missing offline indicator and TalkBack screen reader labels. | Phase 09 |
+| **2. Android Core-Domain** | 88% | In Progress | 39 isolated JVM unit tests passing, clean architecture, URL/OTP parsers. | Drops GPay/PhonePe notifications; no offline local scam heuristics. | Phase 08 |
+| **3. FastAPI Backend** | 95% | In Progress | 11 REST endpoints, SSRF protection, multi-signal risk aggregation. | No API authentication on admin routes; no rate limiting. | Phase 02 & 07 |
+| **4. Database & ORM** | 90% | In Progress | SQLAlchemy 2.0 ORM, SQLite WAL mode, zero-knowledge SHA-256 message hashing. | No Alembic migration scripts; test isolation lock contention. | Phase 01 & 07 |
+| **5. Machine Learning** | 80% | In Progress | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features. | Active model trained on only 119 records; XGBoost claimed but not evaluated. | Phase 03 & 04 |
+| **6. Explainable AI (XAI)** | 90% | In Progress | Fast linear token attribution ($w_i \cdot x_i$), Groq LLM bilingual generation, offline rules. | Official `shap` package not integrated for research visualization. | Phase 05 |
+| **7. UPI Fraud Engine** | 85% | In Progress | NPCI URI parser, deceptive credit note rules, institutional VPA impersonation checks. | Collect-request detection limited to SMS; no BharatQR spec support. | Phase 06 |
+| **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 06 |
+| **9. Admin Dashboard** | 85% | In Progress | React 18 / Vite / Tailwind telemetry overview, live SQLite stats, Vitest passed. | No login authentication barrier; no retrain control interface. | Phase 10 |
+| **10. Testing & QA** | 82% | In Progress | 115 backend test cases, 39 Android tests, 1 Vite test. | Full pytest suite hangs on SQLite lock due to `conftest.py` `autouse=True`. | Phase 01 & 11 |
+| **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
+| **12. Academic Research** | 85% | In Progress | 15 base research papers, extensive architecture markdown specifications. | Discrepancies between PPT claims (XGBoost/dataset size) and code. | Phase 13 |
+
+---
+
+## Master Phase-by-Phase Execution Progress
+
+```text
+[X] Phase 00: Complete Pre-Implementation Audit and Backup
+[ ] Phase 01: Codebase Stabilization and Bug Fixes
+[ ] Phase 02: Security and Privacy Hardening
+[ ] Phase 03: Dataset Engineering and Data Quality
+[ ] Phase 04: Complete Machine Learning Development
+[ ] Phase 05: Complete Explainable AI Development
+[ ] Phase 06: Complete UPI Fraud Detection
+[ ] Phase 07: Complete Backend and Database Development
+[ ] Phase 08: Complete Android Application Development
+[ ] Phase 09: Complete Android Frontend and UI/UX
+[ ] Phase 10: Complete Admin Dashboard
+[ ] Phase 11: Complete Testing, Validation and Performance
+[ ] Phase 12: Deployment, DevOps and Final APK
+[ ] Phase 13: Academic Research and Documentation
+[ ] Phase 14: Final Project Completion Audit
+```
+
+---
+
+## Detailed Phase Acceptance Criteria & Verification
+
+### Phase 00 — Pre-Implementation Audit & Baseline Backup
+- [x] Repository fully inspected across Android, Backend, Dashboard, ML, and Datasets.
+- [x] Backups created in `.backups/baseline_phase00_20261128/` (databases, ML artifacts, datasets, configs, APKs).
+- [x] Git branch created: `task/phase-00-audit-and-baseline`.
+- [x] Tracking files initialized: `PROJECT_COMPLETION_TRACKER.md`, `IMPLEMENTATION_PLAN.md`, `CHANGELOG.md`, `KNOWN_ISSUES.md`.
+- [x] Baseline test results recorded:
+  - Android Core-Domain: 39 / 39 passed (100%).
+  - Web Dashboard: 1 / 1 Vitest passed (100%).
+  - Backend: 91 non-db tests collected; root cause of freeze identified (`conftest.py autouse=True drop_all` file lock contention).
+- **Status:** **Completed & Verified**
+
+---
+
+### Phase 01 — Codebase Stabilization and Bug Fixes
+- [ ] Refactor `backend/tests/conftest.py` with in-memory SQLite (`sqlite:///:memory:`) using `StaticPool`.
+- [ ] Remove module-level `TestClient` references causing socket and connection leaks.
+- [ ] Verify that complete backend pytest suite runs to 100% completion while dev server daemon runs.
+- [ ] Remove orphan 0-byte database files at root (`test.db`, root `sms_shield.db`).
+- [ ] Update `.env.example` and `.gitignore`.
+- **Status:** *Pending User Approval to Proceed to Phase 01*
+
+---
+
+### Phase 02 — Security and Privacy Hardening
+- [ ] Implement Admin JWT authentication router (`/api/v1/auth/login`) with Argon2id / bcrypt.
+- [ ] Protect `/api/v1/ml/retrain` and `/api/v1/dashboard/*` with admin authorization dependencies.
+- [ ] Implement `slowapi` rate limiting on `/api/v1/scan/*` (30 req/min) and auth endpoints (5 req/min).
+- [ ] Add SSRF regression tests for IPv6, DNS rebinding, and cloud metadata IPs.
+- [ ] Enforce strict HTTPS in release configurations and audit parameter redaction.
+- **Status:** *Pending Phase 01 Completion*
+
+---
+
+### Phase 03 — Dataset Engineering and Data Quality
+- [ ] Clean and validate master dataset `datasets/4_Master_Combined_SMS_Fraud_Dataset.csv` (5,279 rows).
+- [ ] Separate SMS text corpus from URL lexical corpus.
+- [ ] Partition into leak-free stratified Train (70%), Validation (15%), and Test (15%) splits.
+- [ ] Generate versioned dataset manifests (`dataset_manifest_v2.json`) with record counts and checksums.
+- **Status:** *Pending Phase 02 Completion*
+
+---
+
+### Phase 04 — Complete Machine Learning Development
+- [ ] Train and evaluate genuine `xgboost.XGBClassifier`, `RandomForestClassifier`, and `LogisticRegression` on 18 URL lexical features.
+- [ ] Retrain SMS NLP classifier (`sms_classifier.joblib`) on expanded dataset with leak-free evaluation.
+- [ ] Generate empirical comparison metrics: Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix.
+- [ ] Implement model versioning and controlled artifact serialization.
+- **Status:** *Pending Phase 03 Completion*
+
+---
+
+### Phase 05 — Complete Explainable AI Development
+- [ ] Integrate official `shap` library for offline research evaluation and plot generation.
+- [ ] Generate empirical SHAP summary, beeswarm, and waterfall plots.
+- [ ] Validate mathematical equivalence between linear Shapley attributions and real-time $w_i \cdot x_i$ weights.
+- [ ] Validate Groq Cloud LLM prompt injection defenses and deterministic fallback.
+- **Status:** *Pending Phase 04 Completion*
+
+---
+
+### Phase 06 — Complete UPI Fraud Detection
+- [ ] Complete NPCI UPI URI parser supporting all standard parameters (`pa`, `pn`, `mc`, `tr`, `tn`, `am`, `cu`, `mode`).
+- [ ] Implement collect-request detection and deceptive refund note heuristics.
+- [ ] Add standalone VPA regex extraction for plain text messages.
+- [ ] Implement user feedback submission endpoint (`/api/v1/scan/feedback`) with quarantine logic.
+- **Status:** *Pending Phase 05 Completion*
+
+---
+
+### Phase 07 — Complete Backend and Database Development
+- [ ] Initialize Alembic migration environment (`backend/alembic/`) with baseline schema.
+- [ ] Add database tables for Admin Users, Audit Logs, and User Feedback.
+- [ ] Implement asynchronous background job tracking for model retraining.
+- [ ] Validate OpenAPI documentation matching all endpoints.
+- **Status:** *Pending Phase 06 Completion*
+
+---
+
+### Phase 08 — Complete Android Application Development
+- [ ] Add opt-in payment application monitoring (`Google Pay`, `PhonePe`, `Paytm`) in `SupportedPaymentApps.kt`.
+- [ ] Implement `OfflineHeuristicEngine` in `android/core-domain` for offline scam warnings.
+- [ ] Harden `SMSNotificationListener` lifecycle, battery optimization, and error recovery.
+- [ ] Ensure Scan Before Pay displays clear risk indicators before opening UPI apps.
+- **Status:** *Pending Phase 07 Completion*
+
+---
+
+### Phase 09 — Complete Android Frontend and UI/UX
+- [ ] Implement distinct protection states (Fully Protected, Limited/Offline, Permission Required, Backend Unavailable).
+- [ ] Add TalkBack accessibility descriptions and high-contrast indicators on `ExplainableAiView.kt`.
+- [ ] Implement History Screen search, filtering, and single-item deletion.
+- [ ] Ensure all Settings Screen toggles persist and take effect immediately.
+- **Status:** *Pending Phase 08 Completion*
+
+---
+
+### Phase 10 — Complete Admin Dashboard
+- [ ] Implement Login page and JWT session management in React dashboard.
+- [ ] Implement Model Management tab displaying versioned models, candidate comparisons, and retrain triggers.
+- [ ] Implement Threat Analytics charts with time-range filtering.
+- [ ] Implement secure CSV export with formula injection prevention.
+- **Status:** *Pending Phase 09 Completion*
+
+---
+
+### Phase 11 — Complete Testing, Validation and Performance
+- [ ] Execute complete test suite targeting > 85% backend coverage.
+- [ ] Measure and report median, P95, and P99 latencies for inference, XAI, and network calls.
+- [ ] Run security tests: auth bypass, rate limiting, SSRF, prompt injection.
+- [ ] Compile `TESTING_REPORT.md` and `PERFORMANCE_REPORT.md`.
+- **Status:** *Pending Phase 10 Completion*
+
+---
+
+### Phase 12 — Deployment, DevOps and Final APK
+- [ ] Optimize `Dockerfile` and `docker-compose.yml` for non-root execution.
+- [ ] Create GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+- [ ] Compile final versioned Android APK (`SMSShield-v1.1.0-release.apk` / `debug.apk`).
+- [ ] Verify fresh installation and live smoke tests.
+- **Status:** *Pending Phase 11 Completion*
+
+---
+
+### Phase 13 — Academic Research and Documentation
+- [ ] Generate empirical research figures (ROC, PR curves, Confusion Matrices, SHAP beeswarm).
+- [ ] Conduct component ablation study.
+- [ ] Update all architecture and methodology markdown files.
+- [ ] Compile `FINAL_PROJECT_REPORT.md` and viva defense guide.
+- **Status:** *Pending Phase 12 Completion*
+
+---
+
+### Phase 14 — Final Project Completion Audit
+- [ ] Perform complete end-to-end repository audit.
+- [ ] Verify 100% completion matrix across all subsystems.
+- [ ] Ensure all acceptance criteria are satisfied without placeholders.
+- **Status:** *Pending Phase 13 Completion*
