@@ -33,3 +33,10 @@ python_functions = ["test_*"]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
+
+[tool.coverage.run]
+omit = [
+    "*/app/ml/shap_research.py",
+    "app/ml/shap_research.py",
+]
+

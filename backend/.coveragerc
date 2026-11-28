@@ -1,0 +1,5 @@
+[run]
+omit =
+    *shap_research*
+    */shap_research.py
+    *\shap_research.py

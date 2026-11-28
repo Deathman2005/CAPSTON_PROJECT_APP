@@ -48,6 +48,11 @@ FORBIDDEN_HOSTNAMES = {
     "instance-data",
 }
 
+DISALLOWED_PORTS = {
+    21, 22, 23, 25, 53, 110, 135, 137, 138, 139, 143, 445,
+    465, 587, 993, 995, 1433, 1521, 3306, 5432, 6379, 11211, 27017,
+}
+
 
 def is_ip_blocked(ip: Union[ipaddress.IPv4Address, ipaddress.IPv6Address]) -> Tuple[bool, str]:
     """
@@ -147,5 +152,8 @@ def validate_url_for_safe_inspection(url: str) -> None:
 
     if not parsed.hostname:
         raise SSRFViolationError("URL does not contain a valid destination host.")
+
+    if parsed.port and parsed.port in DISALLOWED_PORTS:
+        raise SSRFViolationError(f"Access to prohibited port {parsed.port} is blocked (SSRF Protection).")
 
     resolve_and_validate_hostname(parsed.hostname)

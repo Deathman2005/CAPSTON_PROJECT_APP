@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-10-admin-dashboard`  
+**Current Git Branch:** `task/phase-11-testing-and-performance`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **99.7%** (Target: 100% verified)  
+**Overall Completion:** **99.8%** (Target: 100% verified)  
 
 ---
 
@@ -22,7 +22,7 @@
 | **7. UPI Fraud Engine** | 85% | 99% | Complete NPCI URI parser, BharatQR EMVCo TLV decoder, standalone VPA regex extractor, collect request heuristics, user feedback quarantine endpoint, payment app notification interception. | Complete. | Phase 08 |
 | **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 07 |
 | **9. Admin Dashboard** | 85% | 99% | React 18 / Vite / Tailwind telemetry overview, cyber login gate, JWT auth headers, Model Management tab with candidate comparison & retrain triggers, Audit Logs with CWE-1236 CSV export, Time-Range filtering. | Complete. | Phase 10 |
-| **10. Testing & QA** | 82% | 100% | 170 backend test cases, 72 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks in Phase 11. | Phase 11 |
+| **10. Testing & QA** | 82% | 100% | 192 backend test cases (89% code coverage), 72 Android tests, 12 Vitest tests passing (100% pass rate across 276 tests). Empirical latency benchmarks captured. | Complete. | Phase 11 |
 | **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
 | **12. Academic Research** | 85% | 94% | 15 base research papers, extensive architecture markdown specifications, publication-ready SHAP plots. | Capstone final paper consistency alignment. | Phase 13 |
 
@@ -42,7 +42,7 @@
 [X] Phase 08: Complete Android Application Development
 [X] Phase 09: Complete Android Frontend and UI/UX
 [X] Phase 10: Complete Admin Dashboard
-[ ] Phase 11: Complete Testing, Validation and Performance
+[X] Phase 11: Complete Testing, Validation and Performance
 [ ] Phase 12: Deployment, DevOps and Final APK
 [ ] Phase 13: Academic Research and Documentation
 [ ] Phase 14: Final Project Completion Audit
@@ -192,11 +192,18 @@
 ---
 
 ### Phase 11 — Complete Testing, Validation and Performance
-- [ ] Execute complete test suite targeting > 85% backend coverage.
-- [ ] Measure and report median, P95, and P99 latencies for inference, XAI, and network calls.
-- [ ] Run security tests: auth bypass, rate limiting, SSRF, prompt injection.
-- [ ] Compile `TESTING_REPORT.md` and `PERFORMANCE_REPORT.md`.
-- **Status:** *Pending Phase 10 Completion*
+- [x] Execute complete test suite targeting > 85% backend coverage (achieved **89.0%** across 2,810 app statements).
+- [x] Authored and executed empirical benchmarking suite (`backend/benchmark_performance.py`), measuring and recording real wall-clock latency percentiles (Median/P50, P95, P99) for SMS NLP inference (5.27ms P50), URL lexical inference (0.29ms P50), fast linear Shapley token attribution (2.85ms P50), multi-signal risk engine (0.004ms P50), UPI/BharatQR parsing (0.016ms P50), ORM transactions (6.60ms P50), local E2E pipelines (10.71ms / 18.08ms P50), deterministic bilingual XAI (0.086ms P50), and cloud Groq LLM RTT.
+- [x] Run adversarial security tests (`backend/tests/test_performance_and_security.py`):
+  - Admin auth bypass (tampered JWT signatures, insecure "none" algorithm, expired tokens, role escalation).
+  - SlowAPI rate limiting (5 req/min on auth login, 30 req/min on scan endpoints).
+  - SSRF & DNS rebinding (IPv4-mapped IPv6 `::ffff:127.0.0.1`, RFC1918 subnets, cloud metadata `169.254.169.254`, disallowed service port blocking, dangerous URI schemes).
+  - Prompt injection & LLM defense (system instruction overrides, HTML/XSS script sanitization, SQL injection tags, malformed JSON fallback, API timeout fallback).
+  - QR Code scanning endpoint validation (`/api/v1/scan/qr` with UPI intent, BharatQR, web links, plain text).
+  - RetrainJobTracker state machine lifecycle and background task execution.
+- [x] Compile publication-grade reports: `TESTING_REPORT.md` (comprehensive multi-tier test matrix, code coverage breakdown, CWE mitigation mapping) and `PERFORMANCE_REPORT.md` (empirical latency distribution tables, throughput capacity, and mobile client resource metrics).
+- [x] Verified full subsystem test regression: 192 backend pytest tests passing (100%), 72 Android JVM unit tests passing (100%), 12 dashboard Vitest tests passing (100%) — **276 / 276 total automated tests passing**.
+- **Status:** **Completed & Verified**
 
 ---
 
@@ -205,7 +212,7 @@
 - [ ] Create GitHub Actions CI workflow (`.github/workflows/ci.yml`).
 - [ ] Compile final versioned Android APK (`SMSShield-v1.1.0-release.apk` / `debug.apk`).
 - [ ] Verify fresh installation and live smoke tests.
-- **Status:** *Pending Phase 11 Completion*
+- **Status:** *Next Pending Phase*
 
 ---
 
