@@ -1,7 +1,7 @@
 """API endpoints for dashboard analytics, threat distribution, and audit history."""
 
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select, func, desc
 from sqlalchemy.orm import Session
@@ -9,12 +9,15 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_admin
 from app.models.scan import ScanRecord
+from app.models.admin import AuditLog
 from app.schemas.dashboard import (
     DashboardStatsResponse,
     RecentScansResponse,
     RecentScanItem,
     ThreatDistributionResponse,
     ThreatDistributionCategory,
+    AuditLogResponse,
+    AuditLogItem,
 )
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -178,4 +181,38 @@ def get_threat_distribution(
         sources=source_categories,
         timestamp=datetime.now(timezone.utc),
     )
+
+
+@router.get("/audit-logs", response_model=AuditLogResponse)
+def get_audit_logs(
+    limit: int = Query(default=50, ge=1, le=200, description="Max audit entries to retrieve"),
+    action: Optional[str] = Query(default=None, description="Optional action filter"),
+    db: Session = Depends(get_db),
+    current_admin: str = Depends(get_current_admin),
+):
+    """
+    Retrieves chronological security and administrative audit trail records.
+    Strictly restricted to authenticated administrative users.
+    """
+    query = select(AuditLog)
+    if action:
+        query = query.where(AuditLog.action == action)
+    query = query.order_by(desc(AuditLog.timestamp)).limit(limit)
+
+    logs = db.scalars(query).all()
+    items = [
+        AuditLogItem(
+            id=log.id,
+            actor_username=log.actor_username,
+            action=log.action,
+            target_resource=log.target_resource,
+            ip_address=log.ip_address,
+            status=log.status,
+            details=log.details,
+            timestamp=log.timestamp,
+        )
+        for log in logs
+    ]
+    return AuditLogResponse(total_returned=len(items), items=items)
+
 

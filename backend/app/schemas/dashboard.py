@@ -50,3 +50,22 @@ class ThreatDistributionResponse(BaseModel):
     sources: List[ThreatDistributionCategory]
     timestamp: datetime
 
+
+class AuditLogItem(BaseModel):
+    """Security audit event record."""
+    id: uuid.UUID
+    actor_username: str
+    action: str
+    target_resource: Optional[str] = None
+    ip_address: Optional[str] = None
+    status: str
+    details: Optional[str] = None
+    timestamp: datetime
+
+
+class AuditLogResponse(BaseModel):
+    """List of recent administrative and security audit trail events."""
+    total_returned: int
+    items: List[AuditLogItem]
+
+

@@ -50,4 +50,20 @@ class RetrainResponseSchema(BaseModel):
     version_id: str
     test_pr_auc: float
     test_f1_score: float
+    job_id: Optional[str] = None
+
+
+class RetrainJobStatusSchema(BaseModel):
+    """Status report for an asynchronous model retraining background task."""
+
+    job_id: str
+    status: str = Field(..., description="'pending', 'in_progress', 'completed', or 'failed'")
+    progress_pct: int = Field(..., ge=0, le=100)
+    current_step: str
+    result: Optional[Dict[str, Any]] = None
+    error_message: Optional[str] = None
+    triggered_by: str = "admin"
+    started_at: datetime
+    completed_at: Optional[datetime] = None
+
 

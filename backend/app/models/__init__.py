@@ -11,6 +11,12 @@ from app.models.scan import (
     UserFeedback,
 )
 
+from app.models.admin import (
+    AdminUser,
+    AuditLog,
+    RetrainJobRecord,
+)
+
 __all__ = [
     "Base",
     "ScanRecord",
@@ -20,4 +26,7 @@ __all__ = [
     "DatasetRegistryEntry",
     "UserSetting",
     "UserFeedback",
+    "AdminUser",
+    "AuditLog",
+    "RetrainJobRecord",
 ]
