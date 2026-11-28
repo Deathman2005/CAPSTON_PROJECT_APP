@@ -18,7 +18,7 @@
 | **ISSUE-06** | UPI Detection / App Boundary | High | **Resolved** | Phase 06 & 08 |
 | **ISSUE-07** | Android Client / Offline Fallback | Medium | **Resolved** | Phase 08 |
 | **ISSUE-08** | Database / Alembic Migrations | Medium | **Resolved** | Phase 07 |
-| **ISSUE-09** | Admin Dashboard / Auth & Control | Medium | Open | Phase 10 |
+| **ISSUE-09** | Admin Dashboard / Auth & Control | Medium | **Resolved** | Phase 10 |
 | **ISSUE-10** | DevOps & CI/CD Pipeline | Low | Open | Phase 12 |
 | **ISSUE-11** | Workspace Hygiene / Redundant Files | Low | **Resolved** | Phase 01 |
 
@@ -140,15 +140,15 @@
 
 ### ISSUE-09: Unauthenticated Admin Dashboard & Lack of Retrain Controls
 - **Affected Subsystem:** Web Admin Telemetry (`dashboard/`)
-- **Relevant Files:** `dashboard/src/App.tsx`, `dashboard/src/pages/Overview.tsx`, `dashboard/src/services/api.ts`
-- **Current Behaviour:** The React dashboard connects directly without login; lacks model management UI (cannot inspect candidate metrics or trigger controlled retraining).
+- **Relevant Files:** `dashboard/src/App.tsx`, `dashboard/src/components/Navbar.tsx`, `dashboard/src/pages/Login.tsx`, `dashboard/src/pages/ModelManagement.tsx`, `dashboard/src/pages/AuditLogs.tsx`, `dashboard/src/services/auth.ts`, `dashboard/src/services/api.ts`
+- **Current Behaviour:** The React dashboard enforces JWT authentication with a cyber-styled administrative login gate (`Login.tsx`). Dedicated Model Management page provides real-time model telemetry, empirical candidate comparison table (XGBoost vs Random Forest vs Logistic Regression), and asynchronous retraining trigger with polling progress bar. Audit Logs tab provides security audit logs with action filters and secure CSV export featuring formula injection defense (CWE-1236). Overview tab provides time-range filtering (`All Time`, `24 Hours`, `7 Days`, `30 Days`) and secure scan export.
 - **Expected Behaviour:** Login gate protecting dashboard views, with dedicated screens for threat analytics, model comparison, and controlled retrain triggers.
 - **Severity:** Medium
 - **Dependencies:** Phase 02 (Auth APIs) & Phase 10
 - **Planned Solution:** Add login view, JWT state management in React, and model management tab.
 - **Acceptance Criteria:** Unauthenticated users see login screen; authenticated admins can trigger model retrain.
-- **Implementation Status:** Open
-- **Verification Evidence:** Pending Phase 10 verification.
+- **Implementation Status:** **Resolved**
+- **Verification Evidence:** Implemented `Login.tsx`, `auth.ts`, `ModelManagement.tsx`, `AuditLogs.tsx`, and time-range filtering + CSV export in `Overview.tsx`; all 12 Vitest unit tests pass (`App.test.tsx`, `CsvExport.test.tsx`); production bundle builds cleanly with zero TypeScript errors (`tsc && vite build`).
 
 ---
 

@@ -1,14 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import App from '../App';
 
 describe('SMS Shield Dashboard App Component', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
   });
 
-  it('renders application brand title, stats, and audit history', async () => {
-    // Mock global fetch to return responses for all 5 dashboard endpoints
+  const setupMockFetch = () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url: RequestInfo | URL | string) => {
       const urlStr = typeof url === 'string' ? url : url.toString();
 
@@ -83,6 +83,62 @@ describe('SMS Shield Dashboard App Component', () => {
         } as Response);
       }
 
+      if (urlStr.includes('/ml/models')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => [
+            {
+              version_id: 'sms_xgb_v2.1',
+              algorithm: 'XGBoost',
+              deployed_at: new Date().toISOString(),
+              metrics: {
+                precision: 0.965,
+                recall: 0.941,
+                f1_score: 0.953,
+                pr_auc: 0.982,
+                roc_auc: 0.991,
+                accuracy: 0.987,
+              },
+            },
+          ],
+        } as Response);
+      }
+
+      if (urlStr.includes('/ml/retrain/jobs')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => [],
+        } as Response);
+      }
+
+      if (urlStr.includes('/dashboard/audit-logs')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            total_returned: 1,
+            items: [
+              {
+                id: 'audit-001',
+                actor_username: 'admin',
+                action: 'auth_login_success',
+                target_resource: '/api/v1/auth/login',
+                ip_address: '127.0.0.1',
+                status: 'success',
+                details: { method: 'jwt_bearer' },
+                timestamp: new Date().toISOString(),
+              },
+            ],
+          }),
+        } as Response);
+      }
+
+      if (urlStr.includes('/auth/me')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ username: 'admin', role: 'admin' }),
+        } as Response);
+      }
+
       // Default health response
       return Promise.resolve({
         ok: true,
@@ -100,6 +156,21 @@ describe('SMS Shield Dashboard App Component', () => {
         }),
       } as Response);
     });
+  };
+
+  it('renders login screen when unauthenticated', () => {
+    render(<App />);
+
+    expect(screen.getByText('Administrative Control Center')).toBeInTheDocument();
+    expect(screen.getByText('Administrator Username')).toBeInTheDocument();
+    expect(screen.getByText('Secret Password')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
+  });
+
+  it('renders authenticated dashboard with telemetry, stats, and time filtering', async () => {
+    setupMockFetch();
+    localStorage.setItem('sms_shield_admin_token', 'mock-jwt-token');
+    localStorage.setItem('sms_shield_admin_user', JSON.stringify({ username: 'admin', role: 'admin' }));
 
     render(<App />);
 
@@ -109,11 +180,56 @@ describe('SMS Shield Dashboard App Component', () => {
     expect(screen.getByText('Safe Messages')).toBeInTheDocument();
     expect(screen.getByText('Suspicious Messages')).toBeInTheDocument();
     expect(screen.getByText('Malicious URLs')).toBeInTheDocument();
+    expect(screen.getByText('Threat Analytics Window:')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Export Scans CSV/i })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('Audit Scan History')).toBeInTheDocument();
       expect(screen.getByText('Zero-Raw-SMS Retention Enforced')).toBeInTheDocument();
       expect(screen.getByText('MALICIOUS')).toBeInTheDocument();
+    });
+  });
+
+  it('supports navigation tab switching to Model Management and Audit Logs', async () => {
+    setupMockFetch();
+    localStorage.setItem('sms_shield_admin_token', 'mock-jwt-token');
+    localStorage.setItem('sms_shield_admin_user', JSON.stringify({ username: 'admin', role: 'admin' }));
+
+    render(<App />);
+
+    // Switch to Model Management
+    const modelTabs = screen.getAllByRole('button', { name: /Model/i });
+    fireEvent.click(modelTabs[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Machine Learning & XAI Management/i)).toBeInTheDocument();
+      expect(screen.getByText(/Trigger Async Retrain/i)).toBeInTheDocument();
+    });
+
+    // Switch to Audit Logs
+    const auditTabs = screen.getAllByRole('button', { name: /Audit/i });
+    fireEvent.click(auditTabs[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Security & Audit Trails/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Export Secure CSV/i })).toBeInTheDocument();
+    });
+  });
+
+  it('logs out administrator and returns to login screen', async () => {
+    setupMockFetch();
+    localStorage.setItem('sms_shield_admin_token', 'mock-jwt-token');
+    localStorage.setItem('sms_shield_admin_user', JSON.stringify({ username: 'admin', role: 'admin' }));
+
+    render(<App />);
+
+    const logoutBtn = screen.getByTitle('Sign out administrator');
+    expect(logoutBtn).toBeInTheDocument();
+    fireEvent.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Administrative Control Center')).toBeInTheDocument();
+      expect(localStorage.getItem('sms_shield_admin_token')).toBeNull();
     });
   });
 });

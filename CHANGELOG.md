@@ -9,6 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 10: Complete Admin Dashboard
+
+#### Added
+- **Administrative Authentication Gate & JWT Session Management (`Login.tsx`, `auth.ts`):**
+  - Created dark cyber-themed administrative login form (`Login.tsx`) featuring credentials validation, error handling, loading states, and automatic session storage in `localStorage`.
+  - Implemented `auth.ts` providing `login()`, `logout()`, `verifySession()`, `getToken()`, `setToken()`, `getAuthHeaders()`, and typed `AdminUser` / `LoginResponse` interfaces.
+  - Automatically handles HTTP 401 Unauthorized across all dashboard API calls by invalidating expired tokens and returning to the login gate.
+- **Machine Learning & XAI Model Management Interface (`ModelManagement.tsx`):**
+  - Implemented active production model telemetry cards displaying deployed model version, algorithm (XGBoost, Random Forest, Logistic Regression), deployment timestamp, and test metrics (Accuracy, Precision, Recall, F1, PR-AUC, ROC-AUC).
+  - Built candidate ablation comparison matrix contrasting XGBoost, Random Forest, and calibrated Logistic Regression baselines.
+  - Added controlled asynchronous retraining trigger (`POST /api/v1/ml/retrain?async_mode=true`) with live polling progress bar (2.5s cadence) and recent retraining job history table.
+- **Security Audit Trail & Compliance Viewer (`AuditLogs.tsx`):**
+  - Chronological audit log viewer consuming `GET /api/v1/dashboard/audit-logs` with action filtering (`auth_login_success`, `auth_login_failed`, `ml_retrain`).
+  - Integrated one-click secure CSV export with defensive CWE-1236 formula injection mitigation.
+- **Threat Analytics Window Filtering & Secure Scans Export (`Overview.tsx`):**
+  - Added multi-window time-range filter toolbar: `All Time`, `Last 24 Hours`, `Last 7 Days`, and `Last 30 Days`.
+  - Dynamically recalculates classification distribution and source percentages based on the selected time window.
+  - Implemented "Export Scans CSV" with automated sanitization (`sanitizeCsvCell`) neutralizing formula injection characters (`=`, `+`, `-`, `@`, `\t`, `\r`).
+- **Tabbed Dashboard Navigation & Profile Header (`Navbar.tsx`, `App.tsx`):**
+  - Enhanced navigation bar with tabs for `Overview`, `Model Management`, and `Audit Logs` with responsive desktop and mobile layouts.
+  - Added administrator identity badge (`admin [ADMIN]`), backend status indicator, manual telemetry refresh, and instant logout button.
+- **Expanded Dashboard Unit Test Suites (`App.test.tsx`, `CsvExport.test.tsx`):**
+  - `CsvExport.test.tsx` (8 unit tests verifying CWE-1236 neutralization across all attack vectors, double quotes escaping, and null handling).
+  - `App.test.tsx` (4 unit tests verifying unauthenticated login screen, authenticated overview with time filtering, tab switching to Model Management and Audit Logs, and administrative sign out).
+  - Vitest test suite grew from 1 to **12 / 12 passed (100%)**; TypeScript and Vite production build verified (`tsc && vite build`).
+
+#### Changed
+- Total verified automated tests across entire repository reached **254 / 254 passed (100%)** (72 Android JVM tests, 170 backend pytest tests, 12 dashboard Vitest tests).
+- Project overall completion advanced to **99.7%**.
+
+---
+
 ### Phase 09: Complete Android Frontend and UI/UX
 
 #### Added

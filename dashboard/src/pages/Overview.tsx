@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Database,
   Globe,
@@ -9,6 +9,8 @@ import {
   Flame,
   CheckCircle2,
   Terminal,
+  Calendar,
+  Download,
 } from 'lucide-react';
 import {
   HealthResponse,
@@ -16,11 +18,14 @@ import {
   DashboardStats,
   ThreatDistributionResponse,
   RecentScanItem,
+  exportToSecureCsv,
 } from '../services/api';
 import { MetricCard } from '../components/MetricCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { ThreatChart } from '../components/ThreatChart';
 import { RecentScansTable } from '../components/RecentScansTable';
+
+export type TimeRangeOption = 'all' | '24h' | '7d' | '30d';
 
 interface OverviewProps {
   health: HealthResponse | null;
@@ -39,6 +44,99 @@ export const Overview: React.FC<OverviewProps> = ({
   recentScans,
   error,
 }) => {
+  const [timeRange, setTimeRange] = useState<TimeRangeOption>('all');
+
+  // Filter recent scans based on time window
+  const filteredScans = useMemo(() => {
+    if (timeRange === 'all') return recentScans;
+    const now = Date.now();
+    const cutoff =
+      timeRange === '24h'
+        ? now - 24 * 3600 * 1000
+        : timeRange === '7d'
+        ? now - 7 * 24 * 3600 * 1000
+        : now - 30 * 24 * 3600 * 1000;
+
+    return recentScans.filter((s) => {
+      const scanTime = new Date(s.timestamp).getTime();
+      return !isNaN(scanTime) && scanTime >= cutoff;
+    });
+  }, [recentScans, timeRange]);
+
+  // Compute dynamic threat distribution for the selected time range when filtered
+  const effectiveDistribution = useMemo(() => {
+    if (timeRange === 'all' || filteredScans.length === 0) {
+      return distribution;
+    }
+
+    const counts: Record<string, number> = {
+      SAFE: 0,
+      SUSPICIOUS: 0,
+      MALICIOUS: 0,
+      UNKNOWN: 0,
+    };
+    const sources: Record<string, number> = {};
+
+    filteredScans.forEach((s) => {
+      const c = s.classification.toUpperCase();
+      counts[c] = (counts[c] || 0) + 1;
+      const src = s.source_category || 'unknown';
+      sources[src] = (sources[src] || 0) + 1;
+    });
+
+    const total = filteredScans.length;
+    return {
+      classifications: Object.entries(counts).map(([name, count]) => ({
+        name,
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
+      })),
+      sources: Object.entries(sources).map(([name, count]) => ({
+        name,
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
+      })),
+      timestamp: new Date().toISOString(),
+    };
+  }, [distribution, filteredScans, timeRange]);
+
+  // Handle secure CSV export with CWE-1236 injection mitigation
+  const handleExportScansCsv = () => {
+    if (filteredScans.length === 0) return;
+
+    const headers = [
+      'Scan ID',
+      'Timestamp (UTC)',
+      'Channel',
+      'Source Package',
+      'Verdict',
+      'Risk Score',
+      'Confidence',
+      'URL Count',
+      'Triggered Indicators',
+      'Recommended Action',
+    ];
+
+    const rows = filteredScans.map((s) => [
+      s.scan_id,
+      s.timestamp,
+      s.source_category,
+      s.source_package || '',
+      s.classification,
+      s.risk_score !== null ? s.risk_score : '',
+      s.confidence,
+      s.url_count,
+      s.detection_reasons.join('; '),
+      s.recommendation || '',
+    ]);
+
+    exportToSecureCsv(
+      `sms_shield_scans_${timeRange}_${new Date().toISOString().slice(0, 10)}`,
+      headers,
+      rows
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Banner / Error */}
@@ -55,31 +153,110 @@ export const Overview: React.FC<OverviewProps> = ({
         </div>
       )}
 
-      {/* Primary Metrics (Live data from backend) */}
+      {/* Analytics Controls & Time Range Filter Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div className="flex items-center space-x-2">
+          <Calendar className="w-4 h-4 text-cyan-400" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Threat Analytics Window:
+          </span>
+          <div className="flex items-center space-x-1 ml-2 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button
+              onClick={() => setTimeRange('all')}
+              className={`px-3 py-1 rounded text-xs font-medium transition ${
+                timeRange === 'all'
+                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              All Time
+            </button>
+            <button
+              onClick={() => setTimeRange('24h')}
+              className={`px-3 py-1 rounded text-xs font-medium transition ${
+                timeRange === '24h'
+                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              24 Hours
+            </button>
+            <button
+              onClick={() => setTimeRange('7d')}
+              className={`px-3 py-1 rounded text-xs font-medium transition ${
+                timeRange === '7d'
+                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              7 Days
+            </button>
+            <button
+              onClick={() => setTimeRange('30d')}
+              className={`px-3 py-1 rounded text-xs font-medium transition ${
+                timeRange === '30d'
+                  ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              30 Days
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-3">
+          <span className="text-xs text-slate-400">
+            Showing <strong className="text-slate-200">{filteredScans.length}</strong> inquiries
+          </span>
+          <button
+            onClick={handleExportScansCsv}
+            disabled={filteredScans.length === 0}
+            className="px-3.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-cyan-400 border border-cyan-500/30 hover:border-cyan-500/60 font-semibold text-xs transition flex items-center space-x-1.5 disabled:opacity-40"
+            title="Download CSV report (with formula injection defense)"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Scans CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Primary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Total Scans"
-          value={stats?.total_scans ?? 0}
-          subtitle="Real-time SMS & URL inquiries"
+          value={timeRange === 'all' ? (stats?.total_scans ?? 0) : filteredScans.length}
+          subtitle={timeRange === 'all' ? 'All-time inquiries' : `Inquiries in last ${timeRange}`}
           icon={Radio}
         />
         <MetricCard
           title="Safe Messages"
-          value={stats?.safe_scans ?? 0}
+          value={
+            timeRange === 'all'
+              ? (stats?.safe_scans ?? 0)
+              : filteredScans.filter((s) => s.classification.toUpperCase() === 'SAFE').length
+          }
           subtitle="Verified authentic SMS"
           icon={CheckCircle2}
           variant="safe"
         />
         <MetricCard
           title="Suspicious Messages"
-          value={stats?.suspicious_scans ?? 0}
+          value={
+            timeRange === 'all'
+              ? (stats?.suspicious_scans ?? 0)
+              : filteredScans.filter((s) => s.classification.toUpperCase() === 'SUSPICIOUS').length
+          }
           subtitle="Social engineering & fraud lures"
           icon={AlertTriangle}
           variant="warning"
         />
         <MetricCard
           title="Malicious URLs"
-          value={stats?.malicious_scans ?? 0}
+          value={
+            timeRange === 'all'
+              ? (stats?.malicious_scans ?? 0)
+              : filteredScans.filter((s) => s.classification.toUpperCase() === 'MALICIOUS').length
+          }
           subtitle="Active phishing & malware links"
           icon={Flame}
           variant="danger"
@@ -87,10 +264,10 @@ export const Overview: React.FC<OverviewProps> = ({
       </div>
 
       {/* Visual Threat Charts (Recharts) */}
-      <ThreatChart distribution={distribution} />
+      <ThreatChart distribution={effectiveDistribution} />
 
       {/* Recent Scans Audit Trail */}
-      <RecentScansTable scans={recentScans} />
+      <RecentScansTable scans={filteredScans} />
 
       {/* System Infrastructure Telemetry Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
