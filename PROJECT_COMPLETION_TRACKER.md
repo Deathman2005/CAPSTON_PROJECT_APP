@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-11-testing-and-performance`  
+**Current Git Branch:** `task/phase-12-deployment-and-devops`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **99.8%** (Target: 100% verified)  
+**Overall Completion:** **99.9%** (Target: 100% verified)  
 
 ---
 
@@ -23,7 +23,7 @@
 | **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 07 |
 | **9. Admin Dashboard** | 85% | 99% | React 18 / Vite / Tailwind telemetry overview, cyber login gate, JWT auth headers, Model Management tab with candidate comparison & retrain triggers, Audit Logs with CWE-1236 CSV export, Time-Range filtering. | Complete. | Phase 10 |
 | **10. Testing & QA** | 82% | 100% | 192 backend test cases (89% code coverage), 72 Android tests, 12 Vitest tests passing (100% pass rate across 276 tests). Empirical latency benchmarks captured. | Complete. | Phase 11 |
-| **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
+| **11. DevOps & Packaging** | 85% | 100% | Non-root Dockerfiles (backend UID 10001, dashboard UID 101), docker-compose.yml with postgres:16-alpine, GitHub Actions CI workflow (.github/workflows/ci.yml), versioned APKs (SMSShield-v1.1.0-release.apk, debug.apk), automated smoke tests (scripts/smoke_test.py). | Complete. | Phase 12 |
 | **12. Academic Research** | 85% | 94% | 15 base research papers, extensive architecture markdown specifications, publication-ready SHAP plots. | Capstone final paper consistency alignment. | Phase 13 |
 
 ---
@@ -43,7 +43,7 @@
 [X] Phase 09: Complete Android Frontend and UI/UX
 [X] Phase 10: Complete Admin Dashboard
 [X] Phase 11: Complete Testing, Validation and Performance
-[ ] Phase 12: Deployment, DevOps and Final APK
+[X] Phase 12: Deployment, DevOps and Final APK
 [ ] Phase 13: Academic Research and Documentation
 [ ] Phase 14: Final Project Completion Audit
 ```
@@ -208,11 +208,14 @@
 ---
 
 ### Phase 12 — Deployment, DevOps and Final APK
-- [ ] Optimize `Dockerfile` and `docker-compose.yml` for non-root execution.
-- [ ] Create GitHub Actions CI workflow (`.github/workflows/ci.yml`).
-- [ ] Compile final versioned Android APK (`SMSShield-v1.1.0-release.apk` / `debug.apk`).
-- [ ] Verify fresh installation and live smoke tests.
-- **Status:** *Next Pending Phase*
+- [x] Optimize `backend/Dockerfile` and `docker-compose.yml` for non-root execution (`smsshield` user UID 10001, GID 10001, non-login shell, healthcheck).
+- [x] Optimize `dashboard/Dockerfile` and `dashboard/nginx.conf` for non-root execution (`nginxinc/nginx-unprivileged:alpine`, UID 101, unprivileged port 8080 forwarded to host 5173).
+- [x] Configure `docker-compose.yml` multi-service graph (`postgres:16-alpine`, `backend`, `dashboard`) with dependency health gates and network isolation.
+- [x] Create GitHub Actions CI workflow (`.github/workflows/ci.yml`) covering Backend Pytest (Python 3.12), Dashboard Vitest & Vite Build (Node 20), Android JVM unit tests & APK compilation (JDK 17), and Docker Compose config validation.
+- [x] Compile final versioned Android APKs (`SMSShield-v1.1.0-release.apk` [11.09 MB] and `SMSShield-v1.1.0-debug.apk` [16.86 MB]) with `versionCode = 2`, `versionName = "1.1.0"`.
+- [x] Author comprehensive deployment and operations guide (`DEPLOYMENT.md`).
+- [x] Verify fresh installation and live smoke tests (`scripts/smoke_test.py`) across 6 critical validation gates (Health probe, Admin auth, SMS scam ML inference, URL phishing lexical check, UPI QR analysis, and APK artifact integrity).
+- **Status:** **Completed & Verified**
 
 ---
 
@@ -221,7 +224,7 @@
 - [ ] Conduct component ablation study.
 - [ ] Update all architecture and methodology markdown files.
 - [ ] Compile `FINAL_PROJECT_REPORT.md` and viva defense guide.
-- **Status:** *Pending Phase 12 Completion*
+- **Status:** *Next Pending Phase*
 
 ---
 

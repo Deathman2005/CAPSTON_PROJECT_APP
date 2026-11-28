@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 12: Deployment, DevOps and Final APK
+
+#### Added
+- **Non-Root Hardened Production Docker Environments (`backend/Dockerfile`, `dashboard/Dockerfile`):**
+  - Configured `backend/Dockerfile` with dedicated non-root user `smsshield` (UID 10001, GID 10001, non-login shell `/sbin/nologin`), recursive `/app` permissions, and automated non-root curl health check.
+  - Multi-stage build for dashboard using `node:20-alpine` (builder) and `nginxinc/nginx-unprivileged:alpine` (runner) operating under unprivileged user `nginx` (UID 101) on port 8080.
+  - Hardened `docker-compose.yml` with explicit non-root user mappings (`10001:10001` and `101:101`), `postgres:16-alpine` persistence, health checks, and service dependency gates.
+- **GitHub Actions Multi-Tier CI/CD Pipeline (`.github/workflows/ci.yml`):**
+  - Multi-stage workflow covering Backend Pytest & Coverage (Python 3.12 with XML artifact upload), Dashboard Vitest & Vite Build (Node 20 with dist upload), Android JVM Tests & APK Compilation (JDK 17 with APK artifact upload), and Docker Compose config validation.
+- **Versioned Android APK Compilation (`SMSShield-v1.1.0-release.apk`, `SMSShield-v1.1.0-debug.apk`):**
+  - Bumped `versionCode` to 2 and `versionName` to "1.1.0" in `android/app/build.gradle.kts`.
+  - Configured release build signing with debug keystore for standalone installability.
+  - Built optimized `SMSShield-v1.1.0-release.apk` (11.09 MB) and `SMSShield-v1.1.0-debug.apk` (16.86 MB).
+- **Automated Live Smoke Test Suite (`scripts/smoke_test.py`):**
+  - Validates 6 critical deployment gates: System Health probe, Admin authentication & RBAC stats, SMS scam detection pipeline (99.9% risk score), URL phishing detection pipeline, UPI payment intent QR analysis (98.0% risk score), and Android APK release artifact integrity.
+- **Comprehensive Operations and Deployment Documentation (`DEPLOYMENT.md`):**
+  - Complete operations guide detailing non-root security specifications, Docker Compose deployment, environment variables, Alembic migration steps, ADB installation instructions, and smoke test verification.
+
+#### Changed
+- Project overall completion advanced to **99.9%**.
+
+---
+
 ### Phase 11: Complete Testing, Validation and Performance
 
 #### Added
