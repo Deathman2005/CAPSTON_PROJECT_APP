@@ -20,8 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.smsshield.app.ui.theme.*
 import com.smsshield.app.ui.viewmodel.HomeViewModel
+import com.smsshield.app.ui.viewmodel.ProtectionState
 import com.smsshield.app.util.PermissionUtils
 import com.smsshield.domain.model.ScanItem
 import com.smsshield.domain.model.SecurityClassification
@@ -32,13 +35,15 @@ import java.util.*
 fun HomeScreen(
     viewModel: HomeViewModel,
     onNavigateToScanner: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onNavigateToHistory: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
     LifecycleResumeEffect(Unit) {
         viewModel.updatePermissionStatus(PermissionUtils.isNotificationListenerEnabled(context))
+        viewModel.checkBackendHealth()
         onPauseOrDispose { }
     }
 
@@ -114,19 +119,63 @@ fun HomeScreen(
 
             // Real-Time Monitoring Status Banner
             item {
-                val isFullyProtected = uiState.isMonitoringEnabled && uiState.isListenerPermissionGranted
-                val needsPermission = !uiState.isListenerPermissionGranted
+                val bannerBg: Color
+                val bannerBorder: Color
+                val bannerIcon: ImageVector
+                val bannerTitle: String
+                val bannerDesc: String
+                val bannerActionText: String
+
+                when (uiState.protectionState) {
+                    ProtectionState.FULLY_PROTECTED -> {
+                        bannerBg = ShieldSafe.copy(alpha = 0.12f)
+                        bannerBorder = ShieldSafe.copy(alpha = 0.5f)
+                        bannerIcon = Icons.Default.Shield
+                        bannerTitle = "Real-Time AI Guard Active"
+                        bannerDesc = "Live Groq AI + Hybrid ML backend connected & monitoring SMS/UPI notifications"
+                        bannerActionText = if (uiState.isCheckingHealth) "CHECKING..." else "RE-CHECK"
+                    }
+                    ProtectionState.LIMITED_PROTECTION -> {
+                        bannerBg = ShieldCyan.copy(alpha = 0.12f)
+                        bannerBorder = ShieldCyan.copy(alpha = 0.5f)
+                        bannerIcon = Icons.Default.Shield
+                        bannerTitle = "Offline Heuristic Mode Active"
+                        bannerDesc = "Local 12-pattern scam heuristic engine protecting device without network"
+                        bannerActionText = if (uiState.isCheckingHealth) "CHECKING..." else "TEST SERVER"
+                    }
+                    ProtectionState.PERMISSION_REQUIRED -> {
+                        bannerBg = ShieldWarning.copy(alpha = 0.12f)
+                        bannerBorder = ShieldWarning.copy(alpha = 0.5f)
+                        bannerIcon = Icons.Default.Warning
+                        bannerTitle = "Notification Access Required"
+                        bannerDesc = "Grant Android Notification Access to enable real-time detection"
+                        bannerActionText = "GRANT"
+                    }
+                    ProtectionState.BACKEND_UNAVAILABLE -> {
+                        bannerBg = ShieldDanger.copy(alpha = 0.12f)
+                        bannerBorder = ShieldDanger.copy(alpha = 0.5f)
+                        bannerIcon = Icons.Default.CloudOff
+                        bannerTitle = "AI Backend Unreachable"
+                        bannerDesc = "Local heuristic fallback active. Tap RETRY to test server connection."
+                        bannerActionText = if (uiState.isCheckingHealth) "RETRYING..." else "RETRY"
+                    }
+                    ProtectionState.MONITORING_PAUSED -> {
+                        bannerBg = Color.Gray.copy(alpha = 0.12f)
+                        bannerBorder = Color.Gray.copy(alpha = 0.5f)
+                        bannerIcon = Icons.Default.PauseCircleFilled
+                        bannerTitle = "Monitoring Paused"
+                        bannerDesc = "Turn ON real-time monitoring in Settings to resume background protection"
+                        bannerActionText = "SETTINGS"
+                    }
+                }
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isFullyProtected) ShieldSafe.copy(alpha = 0.12f) else ShieldWarning.copy(alpha = 0.12f)
-                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Protection status: $bannerTitle. $bannerDesc" },
+                    colors = CardDefaults.cardColors(containerColor = bannerBg),
                     shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (isFullyProtected) ShieldSafe.copy(alpha = 0.5f) else ShieldWarning.copy(alpha = 0.5f)
-                    )
+                    border = androidx.compose.foundation.BorderStroke(1.dp, bannerBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -137,56 +186,52 @@ fun HomeScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(
-                                imageVector = if (isFullyProtected) Icons.Default.Shield else Icons.Default.Warning,
+                                imageVector = bannerIcon,
                                 contentDescription = null,
-                                tint = if (isFullyProtected) ShieldSafe else ShieldWarning,
+                                tint = bannerBorder,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = when {
-                                        isFullyProtected -> "Real-Time Guard Active"
-                                        needsPermission -> "Notification Access Required"
-                                        else -> "Monitoring Paused"
-                                    },
+                                    text = bannerTitle,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = Color.White
                                 )
                                 Text(
-                                    text = when {
-                                        isFullyProtected -> "Auto-inspecting supported SMS notifications"
-                                        needsPermission -> "Grant Android Notification Access to enable real-time detection"
-                                        else -> "Turn ON in Settings to resume monitoring"
-                                    },
+                                    text = bannerDesc,
                                     fontSize = 11.sp,
                                     color = Color.LightGray
                                 )
                             }
                         }
 
-                        if (!isFullyProtected) {
-                            TextButton(
-                                onClick = {
-                                    if (needsPermission) {
+                        TextButton(
+                            onClick = {
+                                when (uiState.protectionState) {
+                                    ProtectionState.PERMISSION_REQUIRED -> {
                                         try {
                                             context.startActivity(PermissionUtils.createNotificationListenerSettingsIntent())
                                         } catch (_: Exception) {
                                             onNavigateToSettings()
                                         }
-                                    } else {
-                                        onNavigateToSettings()
+                                    }
+                                    ProtectionState.MONITORING_PAUSED -> onNavigateToSettings()
+                                    ProtectionState.FULLY_PROTECTED,
+                                    ProtectionState.LIMITED_PROTECTION,
+                                    ProtectionState.BACKEND_UNAVAILABLE -> {
+                                        viewModel.checkBackendHealth()
                                     }
                                 }
-                            ) {
-                                Text(
-                                    text = if (needsPermission) "GRANT" else "SETTINGS",
-                                    color = ShieldCyan,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
                             }
+                        ) {
+                            Text(
+                                text = bannerActionText,
+                                color = ShieldCyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -245,17 +290,31 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Recent Scan Activity",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${uiState.recentScans.size} entries",
-                        fontSize = 12.sp,
-                        color = Color.Gray
-                    )
+                    Column {
+                        Text(
+                            text = "Recent Scan Activity",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "${uiState.recentScans.size} recent (${uiState.totalScans} total)",
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onNavigateToHistory,
+                        modifier = Modifier.semantics { contentDescription = "View all scan history, ${uiState.totalScans} items recorded" }
+                    ) {
+                        Text(
+                            text = "VIEW ALL",
+                            color = ShieldCyan,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -342,18 +401,20 @@ private fun StatTile(
 
 @Composable
 private fun RecentScanCard(scan: ScanItem) {
-    val (statusColor, statusBg) = when (scan.classification) {
-        SecurityClassification.SAFE -> ShieldSafe to ShieldSafe.copy(alpha = 0.15f)
-        SecurityClassification.SUSPICIOUS -> ShieldWarning to ShieldWarning.copy(alpha = 0.15f)
-        SecurityClassification.MALICIOUS -> ShieldDanger to ShieldDanger.copy(alpha = 0.15f)
-        SecurityClassification.UNKNOWN -> ShieldUnknown to ShieldUnknown.copy(alpha = 0.15f)
+    val (statusColor, statusBg, symbol) = when (scan.classification) {
+        SecurityClassification.SAFE -> Triple(ShieldSafe, ShieldSafe.copy(alpha = 0.15f), "[✓]")
+        SecurityClassification.SUSPICIOUS -> Triple(ShieldWarning, ShieldWarning.copy(alpha = 0.15f), "[!]")
+        SecurityClassification.MALICIOUS -> Triple(ShieldDanger, ShieldDanger.copy(alpha = 0.15f), "[!]")
+        SecurityClassification.UNKNOWN -> Triple(ShieldUnknown, ShieldUnknown.copy(alpha = 0.15f), "[?]")
     }
 
     val dateFormatter = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     val formattedDate = remember(scan.timestamp) { dateFormatter.format(Date(scan.timestamp)) }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Scan verdict: ${scan.classification.name}, recorded at $formattedDate" },
         colors = CardDefaults.cardColors(containerColor = ShieldCardBg),
         shape = RoundedCornerShape(10.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, ShieldBorder)
@@ -370,7 +431,7 @@ private fun RecentScanCard(scan: ScanItem) {
                     border = androidx.compose.foundation.BorderStroke(1.dp, statusColor)
                 ) {
                     Text(
-                        text = scan.classification.name,
+                        text = "$symbol ${scan.classification.name}",
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,

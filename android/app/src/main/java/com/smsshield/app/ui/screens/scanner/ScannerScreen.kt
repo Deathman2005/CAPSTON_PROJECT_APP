@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -120,7 +122,7 @@ fun ScannerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onNavigateBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -154,7 +156,7 @@ fun ScannerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Message,
+                        imageVector = Icons.AutoMirrored.Filled.Message,
                         contentDescription = null,
                         tint = if (scanMode == ScanMode.SMS) Color.Black else Color.Gray,
                         modifier = Modifier.size(16.dp)
@@ -382,14 +384,14 @@ fun ScannerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Divider(modifier = Modifier.weight(1f), color = ShieldBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = ShieldBorder)
                 Text(
                     text = "  OR PASTE UPI INTENT  ",
                     color = Color.Gray,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                Divider(modifier = Modifier.weight(1f), color = ShieldBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = ShieldBorder)
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -589,7 +591,7 @@ fun ScanResultCard(
                 )
             } else {
                 // Fallback Classic Section
-                Divider(color = ShieldBorder)
+                HorizontalDivider(color = ShieldBorder)
 
                 Column {
                     Text("Recommended Action", fontSize = 11.sp, color = Color.Gray)
@@ -617,7 +619,7 @@ fun ScanResultCard(
 
             // Extracted Link Details (if URLs detected)
             if (scanItem.extractedUrls.isNotEmpty()) {
-                Divider(color = ShieldBorder)
+                HorizontalDivider(color = ShieldBorder)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Identified Links (${scanItem.urlCount})", fontSize = 11.sp, color = Color.Gray)
                     scanItem.extractedUrls.forEach { url ->
@@ -650,7 +652,7 @@ fun ScanResultCard(
                 }
             }
 
-            Divider(color = ShieldBorder)
+            HorizontalDivider(color = ShieldBorder)
 
             // Audit & Provenance Footer
             Row(

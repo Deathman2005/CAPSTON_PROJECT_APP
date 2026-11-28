@@ -49,9 +49,10 @@ class MainActivity : ComponentActivity() {
         }
 
         val onboardingViewModel = OnboardingViewModel(preferencesRepository)
-        val homeViewModel = HomeViewModel(preferencesRepository, scanRecordDao)
+        val homeViewModel = HomeViewModel(preferencesRepository, scanRecordDao, scanRepository)
         val scannerViewModel = ScannerViewModel(scanRepository, applicationContext)
         val settingsViewModel = SettingsViewModel(preferencesRepository, scanRecordDao)
+        val historyViewModel = com.smsshield.app.ui.viewmodel.HistoryViewModel(scanRecordDao)
 
         setContent {
             SMSShieldTheme {
@@ -77,7 +78,8 @@ class MainActivity : ComponentActivity() {
                             onboardingViewModel = onboardingViewModel,
                             homeViewModel = homeViewModel,
                             scannerViewModel = scannerViewModel,
-                            settingsViewModel = settingsViewModel
+                            settingsViewModel = settingsViewModel,
+                            historyViewModel = historyViewModel
                         )
                     }
                 }

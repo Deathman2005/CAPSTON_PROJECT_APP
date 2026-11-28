@@ -20,10 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smsshield.app.ui.theme.*
@@ -65,7 +68,8 @@ fun buildHighlightedAnnotatedString(
                     style = SpanStyle(
                         background = bg,
                         color = fg,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textDecoration = if (span.impact.lowercase() == "risk") TextDecoration.Underline else null
                     ),
                     start = startPos,
                     end = length
@@ -89,7 +93,11 @@ fun HighlightedMessagePreview(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Visual Token Attribution for scanned message: $scannedText. Identifies ${attributions.size} influential risk or safe terms."
+            },
         colors = CardDefaults.cardColors(containerColor = ShieldDarkBg),
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, ShieldBorder)
@@ -118,14 +126,34 @@ fun HighlightedMessagePreview(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).background(ShieldDanger, CircleShape))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Risk Word", fontSize = 9.sp, color = Color.Gray)
+                        Surface(
+                            color = ShieldDanger.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(3.dp),
+                            border = BorderStroke(0.5.dp, ShieldDanger)
+                        ) {
+                            Text(
+                                text = "[!] Risk",
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ShieldDanger
+                            )
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).background(ShieldSafe, CircleShape))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Safe", fontSize = 9.sp, color = Color.Gray)
+                        Surface(
+                            color = ShieldSafe.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(3.dp),
+                            border = BorderStroke(0.5.dp, ShieldSafe)
+                        ) {
+                            Text(
+                                text = "[✓] Safe",
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ShieldSafe
+                            )
+                        }
                     }
                 }
             }

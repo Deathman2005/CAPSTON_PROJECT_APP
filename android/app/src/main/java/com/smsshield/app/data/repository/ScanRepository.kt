@@ -155,6 +155,19 @@ class ScanRepository(
         }
     }
 
+    suspend fun checkBackendHealth(): Boolean {
+        return try {
+            val prefs = preferencesRepository.userPreferencesFlow.first()
+            val baseUrl = prefs.backendUrl.ifBlank { ApiClient.DEFAULT_BASE_URL }
+            val api = ApiClient.getApi(baseUrl)
+            val health = api.getHealth()
+            health.isNotEmpty() && (health["status"] == "healthy" || health.containsKey("app_name") || health.containsKey("version"))
+        } catch (e: Exception) {
+            Log.d(TAG, "Backend health check failed: ${e.message}")
+            false
+        }
+    }
+
     private fun evaluateOfflineQrFallback(qrContent: String): ScanItem {
         val lower = qrContent.lowercase().trim()
         val isUpi = lower.startsWith("upi://pay") || lower.startsWith("upi://")

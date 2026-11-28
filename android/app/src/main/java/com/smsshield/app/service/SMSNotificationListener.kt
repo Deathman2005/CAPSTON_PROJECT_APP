@@ -142,6 +142,7 @@ class SMSNotificationListener : NotificationListenerService() {
         parsed: ParsedSmsNotification,
         collectInfo: CollectRequestInfo
     ) {
+        Log.i(TAG, "Processing payment collect request: amount=${collectInfo.requestedAmount}, requester=${collectInfo.requester}")
         // 4. Duplicate Detection & Rate Limiting Check
         val checkResult = duplicateDetector.checkAndRecord(
             packageName = parsed.packageName,

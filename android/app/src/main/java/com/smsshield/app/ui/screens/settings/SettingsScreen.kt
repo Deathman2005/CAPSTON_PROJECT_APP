@@ -2,11 +2,14 @@ package com.smsshield.app.ui.screens.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,14 +17,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.smsshield.app.data.remote.ApiClient
 import com.smsshield.app.service.SMSNotificationListener
 import com.smsshield.app.util.PermissionUtils
 import com.smsshield.app.ui.theme.*
 import com.smsshield.app.ui.viewmodel.SettingsViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -31,10 +38,16 @@ fun SettingsScreen(
     val preferences by viewModel.userPreferences.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showRetentionDialog by remember { mutableStateOf(false) }
     var backendUrlInput by remember { mutableStateOf(preferences.backendUrl) }
+
+    var isTestingConnection by remember { mutableStateOf(false) }
+    var connectionResult by remember { mutableStateOf<String?>(null) }
+    var isConnectionSuccess by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(preferences.backendUrl) {
         backendUrlInput = preferences.backendUrl
@@ -54,8 +67,11 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.semantics { contentDescription = "Navigate back to previous screen" }
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -344,7 +360,9 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = backendUrlInput,
                     onValueChange = { backendUrlInput = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Backend API URL endpoint" },
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ShieldCyan,
@@ -357,16 +375,89 @@ fun SettingsScreen(
                     singleLine = true
                 )
 
-                Button(
-                    onClick = {
-                        viewModel.updateBackendUrl(backendUrlInput)
-                        Toast.makeText(context, "Backend URL updated", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.buttonColors(containerColor = ShieldCyan),
-                    shape = RoundedCornerShape(8.dp)
+                // Connection test result banner
+                if (connectionResult != null) {
+                    val isSuccess = isConnectionSuccess == true
+                    Surface(
+                        color = if (isSuccess) ShieldSafe.copy(alpha = 0.15f) else ShieldDanger.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSuccess) ShieldSafe else ShieldDanger)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (isSuccess) Icons.Default.CheckCircle else Icons.Default.Error,
+                                contentDescription = null,
+                                tint = if (isSuccess) ShieldSafe else ShieldDanger,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = connectionResult!!,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (isSuccess) ShieldSafe else ShieldDanger
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Save URL", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                isTestingConnection = true
+                                connectionResult = null
+                                try {
+                                    val api = ApiClient.getApi(backendUrlInput)
+                                    val health = api.getHealth()
+                                    if (health.isNotEmpty() && (health["status"] == "healthy" || health.containsKey("app_name") || health.containsKey("version"))) {
+                                        isConnectionSuccess = true
+                                        connectionResult = "Connected: Backend Service Healthy"
+                                    } else {
+                                        isConnectionSuccess = false
+                                        connectionResult = "Connected: Response incomplete"
+                                    }
+                                } catch (e: Exception) {
+                                    isConnectionSuccess = false
+                                    connectionResult = "Failed: ${e.message ?: "Connection refused"}"
+                                } finally {
+                                    isTestingConnection = false
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .semantics { contentDescription = "Test connection to AI backend" },
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ShieldCyan)
+                    ) {
+                        if (isTestingConnection) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = ShieldCyan, strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text("Test Connection", color = ShieldCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = {
+                            viewModel.updateBackendUrl(backendUrlInput)
+                            Toast.makeText(context, "Backend URL updated", Toast.LENGTH_SHORT).show()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ShieldCyan),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.semantics { contentDescription = "Save Backend URL" }
+                    ) {
+                        Text("Save URL", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -385,15 +476,26 @@ fun SettingsScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showRetentionDialog = true }
+                        .padding(vertical = 4.dp)
+                        .semantics { contentDescription = "Local data retention: ${preferences.dataRetentionDays} days. Tap to change." },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Local Data Retention", fontSize = 13.sp, color = Color.White)
-                    Text("${preferences.dataRetentionDays} Days", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
+                    Column {
+                        Text("Local Data Retention", fontSize = 13.sp, color = Color.White)
+                        Text("Tap to change automatic audit purge interval", fontSize = 10.sp, color = Color.Gray)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${preferences.dataRetentionDays} Days", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ShieldCyan, modifier = Modifier.size(18.dp))
+                    }
                 }
 
-                Divider(color = ShieldBorder)
+                HorizontalDivider(color = ShieldBorder)
 
                 OutlinedButton(
                     onClick = { showPrivacyDialog = true },
@@ -483,6 +585,64 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { showPrivacyDialog = false }) {
                     Text("Close", color = ShieldCyan, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = ShieldCardBg,
+            shape = RoundedCornerShape(12.dp)
+        )
+    }
+
+    // Data Retention Selection Dialog
+    if (showRetentionDialog) {
+        val retentionOptions = listOf(7, 15, 30, 90, 365)
+        AlertDialog(
+            onDismissRequest = { showRetentionDialog = false },
+            title = { Text("Select Retention Period", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Local scan history older than this threshold will be purged automatically.",
+                        fontSize = 12.sp,
+                        color = Color.LightGray,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    retentionOptions.forEach { days ->
+                        val isSelected = preferences.dataRetentionDays == days
+                        Surface(
+                            onClick = {
+                                viewModel.updateDataRetention(days)
+                                showRetentionDialog = false
+                                Toast.makeText(context, "Data retention updated to $days days", Toast.LENGTH_SHORT).show()
+                            },
+                            color = if (isSelected) ShieldCyan.copy(alpha = 0.15f) else ShieldDarkBg,
+                            shape = RoundedCornerShape(8.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) ShieldCyan else ShieldBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (days == 365) "365 Days (1 Year)" else "$days Days",
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) ShieldCyan else Color.White
+                                )
+                                if (isSelected) {
+                                    Icon(Icons.Default.Check, contentDescription = "Selected", tint = ShieldCyan, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRetentionDialog = false }) {
+                    Text("Cancel", color = Color.Gray)
                 }
             },
             containerColor = ShieldCardBg,

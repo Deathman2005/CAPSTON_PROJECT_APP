@@ -7,11 +7,13 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.smsshield.app.ui.screens.history.HistoryScreen
 import com.smsshield.app.ui.screens.home.HomeScreen
 import com.smsshield.app.ui.screens.onboarding.OnboardingScreen
 import com.smsshield.app.ui.screens.permission.PermissionSetupScreen
 import com.smsshield.app.ui.screens.scanner.ScannerScreen
 import com.smsshield.app.ui.screens.settings.SettingsScreen
+import com.smsshield.app.ui.viewmodel.HistoryViewModel
 import com.smsshield.app.ui.viewmodel.HomeViewModel
 import com.smsshield.app.ui.viewmodel.OnboardingViewModel
 import com.smsshield.app.ui.viewmodel.ScannerViewModel
@@ -25,7 +27,8 @@ fun SMSShieldNavGraph(
     onboardingViewModel: OnboardingViewModel,
     homeViewModel: HomeViewModel,
     scannerViewModel: ScannerViewModel,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    historyViewModel: HistoryViewModel
 ) {
     val startDestination = if (hasCompletedOnboarding) {
         Screen.Home.route
@@ -73,6 +76,9 @@ fun SMSShieldNavGraph(
                 },
                 onNavigateToSettings = {
                     navController.navigate(Screen.Settings.route)
+                },
+                onNavigateToHistory = {
+                    navController.navigate(Screen.History.route)
                 }
             )
         }
@@ -100,6 +106,15 @@ fun SMSShieldNavGraph(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 viewModel = settingsViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.History.route) {
+            HistoryScreen(
+                viewModel = historyViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
                 }

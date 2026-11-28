@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 09: Complete Android Frontend and UI/UX
+
+#### Added
+- **Multi-State Protection Engine & Indicators (`HomeViewModel.kt`, `HomeScreen.kt`):**
+  - Implemented 5 distinct protection states: `FULLY_PROTECTED` (live backend + notification listener active), `LIMITED_PROTECTION` (offline heuristic mode ready without internet), `PERMISSION_REQUIRED` (system notification access needed), `BACKEND_UNAVAILABLE` (server connection down with fallback active), and `MONITORING_PAUSED` (user disabled).
+  - Added live `checkBackendHealth()` connectivity probe and interactive status card with one-click retry / grant access actions.
+- **Dedicated Threat Scan History Architecture (`HistoryScreen.kt`, `HistoryViewModel.kt`):**
+  - Created standalone `HistoryScreen` reachable from `Screen.History` and Home screen "VIEW ALL" shortcut.
+  - Implemented real-time text search filtering across messages, URLs, recommendations, and detection reasons.
+  - Added category filter chips: `All`, `Malicious` (red), `Suspicious` (amber), and `Safe` (green) with reactive count badges.
+  - Added single-item delete with confirmation alert and `clearAllHistory()` capability.
+- **Accessibility & TalkBack Compliance (`ExplainableAiView.kt`, `HomeScreen.kt`, `HistoryScreen.kt`):**
+  - Added semantic `contentDescription` descriptors across interactive cards, navigation buttons, gauges, and token chips.
+  - Introduced high-contrast typographic indicators (underlines on risk words, explicit `[!] Risk` and `[✓] Safe` badges) to ensure accessibility for colorblind users.
+- **Enhanced Settings Experience (`SettingsScreen.kt`):**
+  - Added interactive Local Data Retention dialog with configurable thresholds (7, 15, 30, 90, 365 days).
+  - Integrated "Test Connection" button in AI Backend configuration providing immediate live health and latency feedback.
+  - Eliminated deprecated UI components across all screens (`Divider` -> `HorizontalDivider`, `Icons.Default.ArrowBack` -> `Icons.AutoMirrored.Filled.ArrowBack`).
+- **Comprehensive Android Unit Test Suites:**
+  - `HistoryViewModelTest.kt` (6 unit tests verifying search, category filtering, single deletion, and clear all).
+  - `HomeViewModelProtectionStateTest.kt` (5 unit tests verifying all 5 protection states under mocked coroutine flows).
+
+#### Changed
+- Android unit tests grew from 61 to **72 / 72 passed (100%)** (58 core-domain, 14 app).
+
+---
+
 ### Phase 08: Complete Android Application Development
 
 #### Added
