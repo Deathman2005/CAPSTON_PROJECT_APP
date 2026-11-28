@@ -1,5 +1,9 @@
 package com.smsshield.app.ui.screens.scanner
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -15,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -397,15 +402,58 @@ fun ExplainableAiCard(
 fun UpiPaymentIntentCard(
     upi: UpiIntentApiModel,
     classification: SecurityClassification,
+    rawUpiUri: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val isDanger = classification == SecurityClassification.MALICIOUS
+    val isSuspicious = classification == SecurityClassification.SUSPICIOUS
+    var showWarningDialog by remember { mutableStateOf(false) }
+
+    if (showWarningDialog) {
+        AlertDialog(
+            onDismissRequest = { showWarningDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = ShieldDanger)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("High-Risk Payment Alert", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Text(
+                    text = "SMS Shield detected high fraud probability on this payment intent. " +
+                            "If you proceed, ₹${upi.am ?: 0.0} will be debited from your account. " +
+                            "You NEVER need to enter your UPI PIN to receive money or refunds.",
+                    color = Color.LightGray,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showWarningDialog = false
+                        launchUpiPaymentIntent(context, rawUpiUri, upi)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ShieldDanger)
+                ) {
+                    Text("Proceed Anyway (Risky)")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showWarningDialog = false }) {
+                    Text("Cancel (Recommended)", color = Color.White)
+                }
+            },
+            containerColor = ShieldCardBg
+        )
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = ShieldCardBg),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (isDanger) ShieldDanger else ShieldSafe)
+        border = BorderStroke(1.dp, if (isDanger) ShieldDanger else if (isSuspicious) ShieldWarning else ShieldSafe)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Header
@@ -418,7 +466,7 @@ fun UpiPaymentIntentCard(
                     Icon(
                         imageVector = Icons.Default.QrCodeScanner,
                         contentDescription = null,
-                        tint = if (isDanger) ShieldDanger else ShieldCyan,
+                        tint = if (isDanger) ShieldDanger else if (isSuspicious) ShieldWarning else ShieldCyan,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -431,16 +479,16 @@ fun UpiPaymentIntentCard(
                 }
 
                 Surface(
-                    color = if (isDanger) ShieldDanger.copy(alpha = 0.2f) else ShieldSafe.copy(alpha = 0.2f),
+                    color = if (isDanger) ShieldDanger.copy(alpha = 0.2f) else if (isSuspicious) ShieldWarning.copy(alpha = 0.2f) else ShieldSafe.copy(alpha = 0.2f),
                     shape = RoundedCornerShape(4.dp),
-                    border = BorderStroke(1.dp, if (isDanger) ShieldDanger else ShieldSafe)
+                    border = BorderStroke(1.dp, if (isDanger) ShieldDanger else if (isSuspicious) ShieldWarning else ShieldSafe)
                 ) {
                     Text(
-                        text = if (isDanger) "HIGH-RISK INTENT" else "STANDARD INTENT",
+                        text = if (isDanger) "HIGH-RISK INTENT" else if (isSuspicious) "SUSPICIOUS INTENT" else "VERIFIED SAFE",
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isDanger) ShieldDanger else ShieldSafe
+                        color = if (isDanger) ShieldDanger else if (isSuspicious) ShieldWarning else ShieldSafe
                     )
                 }
             }
@@ -511,7 +559,69 @@ fun UpiPaymentIntentCard(
                     }
                 }
             }
+
+            // Scan Before Pay Pre-Flight Action Button
+            Spacer(modifier = Modifier.height(4.dp))
+            if (isDanger) {
+                Button(
+                    onClick = { showWarningDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShieldDanger),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Payment Blocked (Scam Detected)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            } else if (isSuspicious) {
+                Button(
+                    onClick = { showWarningDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShieldWarning),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Proceed with Caution (Unverified)", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            } else {
+                Button(
+                    onClick = { launchUpiPaymentIntent(context, rawUpiUri, upi) },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShieldSafe),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Pay via UPI App (Verified Safe)", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
         }
+    }
+}
+
+private fun launchUpiPaymentIntent(context: Context, rawUri: String?, upi: UpiIntentApiModel) {
+    val uriString = if (!rawUri.isNullOrBlank() && rawUri.startsWith("upi://", ignoreCase = true)) {
+        rawUri
+    } else {
+        buildString {
+            append("upi://pay?")
+            append("pa=${upi.pa.orEmpty()}")
+            if (!upi.pn.isNullOrBlank()) append("&pn=${upi.pn}")
+            if (upi.am != null) append("&am=${upi.am}")
+            if (!upi.cu.isNullOrBlank()) append("&cu=${upi.cu}")
+            if (!upi.tn.isNullOrBlank()) append("&tn=${upi.tn}")
+        }
+    }
+
+    try {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.parse(uriString)
+        }
+        val chooser = Intent.createChooser(intent, "Pay With UPI App")
+        context.startActivity(chooser)
+    } catch (e: Exception) {
+        Toast.makeText(context, "No UPI payment app found: ${e.message}", Toast.LENGTH_LONG).show()
     }
 }
 

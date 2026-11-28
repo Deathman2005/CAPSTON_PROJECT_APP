@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 08: Complete Android Application Development
+
+#### Added
+- **Supported Payment Apps Registry (`SupportedPaymentApps.kt`):**
+  - Integrated package detection for Google Pay (`com.google.android.apps.nbu.paisa.user`), PhonePe (`com.phonepe.app`), Paytm (`net.one97.paytm`), BHIM UPI (`in.org.npci.upiapp`), and CRED (`com.dreamplug.androidapp`).
+  - Added collect-request regex identification (`isCollectRequestNotification`) and structured details extraction (`extractCollectRequestDetails`) isolating amounts, requester identities, and VPAs.
+- **Domain-Expert Offline Heuristic Engine (`OfflineHeuristicEngine.kt`):**
+  - Implemented local rule-based security evaluation in `android/core-domain` covering 12 Indian scam patterns: electricity disconnection scams, bank KYC / PAN block scams, disguised UPI collect requests with credit lures, micro-payment reverse mandate probes, OTP credential harvesting, fake lottery / part-time job lures, suspicious APK downloads, clean transactional SMS, normal conversational texts, and BharatQR TLV payload decoding.
+  - Generates deterministic bilingual safety explanations, risk scores (0.0 to 0.95), and actionable UI advice without requiring active network connectivity.
+- **UPI Payment App Monitoring Preference:**
+  - Added `isPaymentAppMonitoringEnabled` (default: false for user privacy and opt-in transparency) to `UserPreferences` in `core-domain`.
+  - Persisted preference via `KEY_PAYMENT_APP_MONITORING_ENABLED` in `UserPreferencesRepository`.
+  - Added UI toggle switch for "UPI Payment App Guard" in `SettingsScreen.kt` and `SettingsViewModel.kt`.
+- **Hardened Notification Processing:**
+  - Updated `SMSNotificationListener` and `NotificationParser` to defensively inspect payment app notifications only when explicitly enabled by user preference.
+  - Enhanced coroutine lifecycle with `SupervisorJob()` and defensive error handling to prevent service crashes.
+- **Scan Before Pay Pre-Flight Action:**
+  - Enhanced `UpiPaymentIntentCard` on `ExplainableAiView.kt` with clear safety indicators and pre-flight action button ("Pay via UPI App" with green accent for safe QR/intents, "Payment Blocked" with warning dialog for high-risk scams).
+  - Integrated safety confirmation dialog alerting users to verify payee identity before launching external UPI payment apps.
+- **Comprehensive Android Unit Test Suites:**
+  - `android/core-domain/src/test/kotlin/com/smsshield/domain/SupportedPaymentAppsTest.kt` (6 unit tests).
+  - `android/core-domain/src/test/kotlin/com/smsshield/domain/OfflineHeuristicEngineTest.kt` (13 unit tests).
+
+#### Changed
+- Android unit tests grew from 39 to **61 / 61 passed (100%)** (58 in `core-domain`, 3 in `app`).
+- `ScanRepository` now delegates offline fallback evaluation directly to `OfflineHeuristicEngine`.
+
+---
+
 ### Phase 07: Complete Backend and Database Development
 
 #### Added

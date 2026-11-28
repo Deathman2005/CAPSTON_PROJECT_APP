@@ -6,6 +6,7 @@ import com.smsshield.app.data.local.AppDatabase
 import com.smsshield.app.data.local.ScanRecordEntity
 import com.smsshield.app.data.preferences.UserPreferencesRepository
 import com.smsshield.app.data.remote.ApiClient
+import com.smsshield.domain.heuristic.OfflineHeuristicEngine
 import com.smsshield.domain.model.*
 import com.smsshield.domain.parser.UrlExtractor
 import kotlinx.coroutines.flow.first
@@ -159,53 +160,22 @@ class ScanRepository(
         val isUpi = lower.startsWith("upi://pay") || lower.startsWith("upi://")
         val isUrl = lower.startsWith("http://") || lower.startsWith("https://")
 
-        val classification: SecurityClassification
-        val riskScore: Double
-        val reasons = mutableListOf<String>()
-        val recommendation: String
-
-        if (isUpi) {
-            val hasLure = lower.contains("refund") || lower.contains("cashback") || lower.contains("prize") || lower.contains("won") || lower.contains("bonus")
-            val hasBank = lower.contains("sbi") || lower.contains("hdfc") || lower.contains("support") || lower.contains("care")
-
-            if (hasLure) {
-                classification = SecurityClassification.MALICIOUS
-                riskScore = 95.0
-                reasons.add("[Offline Assessment] Deceptive note: Claims incoming refund/prize. Scanning QR codes ONLY DEBITS money.")
-                recommendation = "DO NOT ENTER YOUR UPI PIN! Entering your PIN will authorize money to be deducted from your account."
-            } else if (hasBank) {
-                classification = SecurityClassification.SUSPICIOUS
-                riskScore = 75.0
-                reasons.add("[Offline Assessment] Institutional name in payment intent requires careful verification.")
-                recommendation = "Confirm payee VPA identity before entering UPI PIN."
-            } else {
-                classification = SecurityClassification.SAFE
-                riskScore = 15.0
-                reasons.add("[Offline Assessment] Standard UPI payment intent.")
-                recommendation = "Verify the payment amount matches your intended purchase."
-            }
-        } else if (isUrl) {
-            classification = SecurityClassification.SUSPICIOUS
-            riskScore = 65.0
-            reasons.add("[Offline Assessment] Scanned QR code redirects to an external web link.")
-            recommendation = "Exercise caution before visiting unverified external links."
+        val assessment = if (isUpi) {
+            OfflineHeuristicEngine.evaluateUpiIntent(qrContent)
         } else {
-            classification = SecurityClassification.SAFE
-            riskScore = 10.0
-            reasons.add("[Offline Assessment] Plain text QR payload.")
-            recommendation = "No executable payment instructions detected."
+            OfflineHeuristicEngine.evaluateSms(qrContent)
         }
 
         return ScanItem(
             id = UUID.randomUUID().toString(),
             timestamp = System.currentTimeMillis(),
-            classification = classification,
-            riskScore = riskScore,
-            confidence = 0.70,
-            urlCount = if (isUrl) 1 else 0,
-            extractedUrls = if (isUrl) listOf(qrContent) else emptyList(),
-            detectionReasons = reasons,
-            recommendation = recommendation,
+            classification = assessment.classification,
+            riskScore = assessment.riskScore,
+            confidence = assessment.confidence,
+            urlCount = if (isUrl) 1 else assessment.extractedUrls.size,
+            extractedUrls = if (isUrl) listOf(qrContent) else assessment.extractedUrls,
+            detectionReasons = assessment.reasons,
+            recommendation = assessment.recommendation,
             sourceCategory = "qr_scan",
             payloadType = if (isUpi) "upi_intent" else if (isUrl) "url" else "plain_text",
             scannedText = qrContent
@@ -213,53 +183,20 @@ class ScanRepository(
     }
 
     private fun evaluateOfflineFallback(text: String, sourceType: String): ScanItem {
-        val lower = text.lowercase()
-        val urls = UrlExtractor.extractUrls(text)
-
-        val hasUrgent = lower.contains("blocked") || lower.contains("suspended") || lower.contains("immediate") || lower.contains("penalty")
-        val hasKyc = lower.contains("kyc") || lower.contains("pan") || lower.contains("aadhaar")
-        val hasOtp = lower.contains("otp") || lower.contains("pin") || lower.contains("password")
-        val hasBank = lower.contains("sbi") || lower.contains("hdfc") || lower.contains("icici") || lower.contains("bank") || lower.contains("upi")
-
-        val reasons = mutableListOf<String>()
-        val classification: SecurityClassification
-        val riskScore: Double
-        val recommendation: String
-
-        if (urls.isNotEmpty() && (hasUrgent || hasKyc || hasOtp || hasBank)) {
-            classification = SecurityClassification.MALICIOUS
-            riskScore = 94.0
-            if (hasUrgent) reasons.add("Urgent threat of account deactivation/suspension")
-            if (hasKyc) reasons.add("Unverified demand to update KYC credentials")
-            reasons.add("Contains unverified link: ${urls.first()}")
-            recommendation = "[Offline Assessment] HIGH-RISK SCAM: Do not open links or enter credentials."
-        } else if (urls.isNotEmpty()) {
-            classification = SecurityClassification.SUSPICIOUS
-            riskScore = 65.0
-            reasons.add("Contains unverified web link requiring analysis")
-            recommendation = "[Offline Assessment] Exercise caution with unverified links."
-        } else if (hasUrgent && hasOtp) {
-            classification = SecurityClassification.SUSPICIOUS
-            riskScore = 70.0
-            reasons.add("Suspicious demand for verification codes")
-            recommendation = "[Offline Assessment] Never share OTP or banking passwords."
-        } else {
-            classification = SecurityClassification.SAFE
-            riskScore = 12.0
-            recommendation = "[Offline Assessment] Message appears authentic."
-        }
+        val assessment = OfflineHeuristicEngine.evaluateSms(text)
 
         return ScanItem(
             id = UUID.randomUUID().toString(),
             timestamp = System.currentTimeMillis(),
-            classification = classification,
-            riskScore = riskScore,
-            confidence = 0.70,
-            urlCount = urls.size,
-            extractedUrls = urls,
-            detectionReasons = reasons,
-            recommendation = recommendation,
-            sourceCategory = sourceType
+            classification = assessment.classification,
+            riskScore = assessment.riskScore,
+            confidence = assessment.confidence,
+            urlCount = assessment.extractedUrls.size,
+            extractedUrls = assessment.extractedUrls,
+            detectionReasons = assessment.reasons,
+            recommendation = assessment.recommendation,
+            sourceCategory = sourceType,
+            scannedText = text
         )
     }
 }

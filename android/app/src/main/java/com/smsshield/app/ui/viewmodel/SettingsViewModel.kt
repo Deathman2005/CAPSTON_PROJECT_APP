@@ -28,6 +28,12 @@ class SettingsViewModel(
         }
     }
 
+    fun togglePaymentAppMonitoring(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setPaymentAppMonitoringEnabled(enabled)
+        }
+    }
+
     fun updateBackendUrl(url: String) {
         viewModelScope.launch {
             preferencesRepository.setBackendUrl(url)

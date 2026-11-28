@@ -575,7 +575,8 @@ fun ScanResultCard(
             if (upiDetails != null) {
                 UpiPaymentIntentCard(
                     upi = upiDetails,
-                    classification = scanItem.classification
+                    classification = scanItem.classification,
+                    rawUpiUri = scanItem.scannedText
                 )
             }
 

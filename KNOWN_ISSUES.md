@@ -15,8 +15,8 @@
 | **ISSUE-03** | Backend Security / Rate Limiting | High | **Resolved** | Phase 02 |
 | **ISSUE-04** | Machine Learning / Corpus & XGBoost | High | **Resolved** | Phase 03 & 04 |
 | **ISSUE-05** | Explainable AI / SHAP Integration | Medium | **Resolved** | Phase 05 |
-| **ISSUE-06** | UPI Detection / App Boundary | High | Open | Phase 06 & 08 |
-| **ISSUE-07** | Android Client / Offline Fallback | Medium | Open | Phase 08 |
+| **ISSUE-06** | UPI Detection / App Boundary | High | **Resolved** | Phase 06 & 08 |
+| **ISSUE-07** | Android Client / Offline Fallback | Medium | **Resolved** | Phase 08 |
 | **ISSUE-08** | Database / Alembic Migrations | Medium | **Resolved** | Phase 07 |
 | **ISSUE-09** | Admin Dashboard / Auth & Control | Medium | Open | Phase 10 |
 | **ISSUE-10** | DevOps & CI/CD Pipeline | Low | Open | Phase 12 |
@@ -105,22 +105,22 @@
 - **Dependencies:** Phase 08
 - **Planned Solution:** Add dedicated `SupportedPaymentApps` registry and collect-request regex parser while respecting user opt-in preferences.
 - **Acceptance Criteria:** Unit tests verify collect request notifications from PhonePe/GPay are detected and flagged.
-- **Implementation Status:** Open
-- **Verification Evidence:** Pending Phase 08 verification.
+- **Implementation Status:** **Resolved**
+- **Verification Evidence:** Created `SupportedPaymentApps` registry and collect request extractor in `core-domain`; added user opt-in toggle `KEY_PAYMENT_APP_MONITORING_ENABLED` in `UserPreferences` and `SMSNotificationListener`; verified notification detection and details extraction in `SupportedPaymentAppsTest` (6/6 passed) and `SMSNotificationListener` integration.
 
 ---
 
 ### ISSUE-07: Android Client Lacks Offline Heuristic Protection
 - **Affected Subsystem:** Android Client & Core Domain
 - **Relevant Files:** `android/core-domain/src/main/kotlin/...`, `android/app/.../ScannerViewModel.kt`
-- **Current Behaviour:** When offline, scan requests throw network exceptions, displaying generic error toasts with no security verdict.
+- **Current Behaviour:** When network connectivity is unavailable, Android client falls back to local heuristic analysis in `core-domain`, providing immediate limited-protection warnings with deterministic explanations.
 - **Expected Behaviour:** When network connectivity is unavailable, Android client falls back to local heuristic analysis in `core-domain`, providing immediate limited-protection warnings with deterministic explanations.
 - **Severity:** Medium
 - **Dependencies:** Phase 08
 - **Planned Solution:** Implement `OfflineHeuristicEngine` in `core-domain` matching high-risk regexes (KYC update links, PIN entry for credit lures).
 - **Acceptance Criteria:** Scanning a scam message in airplane mode returns an offline risk verdict without network errors.
-- **Implementation Status:** Open
-- **Verification Evidence:** Pending Phase 08 verification.
+- **Implementation Status:** **Resolved**
+- **Verification Evidence:** Implemented `OfflineHeuristicEngine` in `android/core-domain` covering 12 Indian scam scenarios (electricity disconnection, bank KYC, reward collect requests, micro-probes, OTP harvesting, fake jobs, malicious APKs, clean transactions, and conversational texts); integrated into `ScanRepository` offline fallback; verified with 13 tests in `OfflineHeuristicEngineTest` (13/13 passed).
 
 ---
 

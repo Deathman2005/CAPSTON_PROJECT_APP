@@ -8,6 +8,8 @@ import com.smsshield.domain.filter.OtpCheckResult
 import com.smsshield.domain.filter.OtpDetector
 import com.smsshield.domain.parser.ExtractedUrl
 import com.smsshield.domain.parser.UrlExtractor
+import com.smsshield.domain.registry.CollectRequestInfo
+import com.smsshield.domain.registry.SupportedPaymentApps
 import com.smsshield.domain.registry.SupportedSmsApps
 
 /**
@@ -19,7 +21,9 @@ data class ParsedSmsNotification(
     val messageText: String,
     val extractedUrls: List<ExtractedUrl>,
     val isOtpOnly: Boolean,
-    val timestamp: Long
+    val timestamp: Long,
+    val isPaymentApp: Boolean = false,
+    val collectRequestInfo: CollectRequestInfo? = null
 )
 
 /**
@@ -27,6 +31,7 @@ data class ParsedSmsNotification(
  */
 sealed class NotificationParseResult {
     data class Success(val parsed: ParsedSmsNotification) : NotificationParseResult()
+    data class PaymentCollectRequest(val parsed: ParsedSmsNotification, val collectInfo: CollectRequestInfo) : NotificationParseResult()
     object RedactedOrEmpty : NotificationParseResult()
     data class IgnoredUnsupportedPackage(val packageName: String) : NotificationParseResult()
     data class BypassedBenignOtp(val sender: String?) : NotificationParseResult()
@@ -46,11 +51,14 @@ object NotificationParser {
     /**
      * Parses a StatusBarNotification event defensively.
      */
-    fun parse(sbn: StatusBarNotification?): NotificationParseResult {
+    fun parse(sbn: StatusBarNotification?, allowPaymentApps: Boolean = false): NotificationParseResult {
         if (sbn == null) return NotificationParseResult.RedactedOrEmpty
 
         val packageName = sbn.packageName
-        if (!SupportedSmsApps.isSupported(packageName)) {
+        val isSms = SupportedSmsApps.isSupported(packageName)
+        val isPayment = allowPaymentApps && SupportedPaymentApps.isSupported(packageName)
+
+        if (!isSms && !isPayment) {
             return NotificationParseResult.IgnoredUnsupportedPackage(packageName)
         }
 
@@ -71,7 +79,27 @@ object NotificationParser {
         // Extract and analyze URLs
         val extractedUrls = UrlExtractor.analyzeUrls(text)
 
-        // Privacy check: Avoid processing benign OTP-only notifications
+        // Payment application inspection
+        if (isPayment) {
+            val collectInfo = SupportedPaymentApps.extractCollectRequestDetails(title, text)
+            val parsed = ParsedSmsNotification(
+                packageName = packageName,
+                sender = title,
+                messageText = text,
+                extractedUrls = extractedUrls,
+                isOtpOnly = false,
+                timestamp = sbn.postTime,
+                isPaymentApp = true,
+                collectRequestInfo = collectInfo
+            )
+            return if (collectInfo != null) {
+                NotificationParseResult.PaymentCollectRequest(parsed, collectInfo)
+            } else {
+                NotificationParseResult.Success(parsed)
+            }
+        }
+
+        // Privacy check for SMS: Avoid processing benign OTP-only notifications
         val otpResult = OtpDetector.evaluate(text, extractedUrls.size)
         if (otpResult is OtpCheckResult.BenignOtpOnly) {
             Log.d(TAG, "Bypassed benign transactional OTP notification from $packageName to preserve user privacy.")
@@ -87,7 +115,9 @@ object NotificationParser {
             messageText = text,
             extractedUrls = extractedUrls,
             isOtpOnly = false,
-            timestamp = sbn.postTime
+            timestamp = sbn.postTime,
+            isPaymentApp = false,
+            collectRequestInfo = null
         )
 
         return NotificationParseResult.Success(parsed)

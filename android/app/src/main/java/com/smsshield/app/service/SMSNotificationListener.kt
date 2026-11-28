@@ -10,6 +10,8 @@ import com.smsshield.domain.alert.AlertDecisionEngine
 import com.smsshield.domain.detector.DuplicateDetector
 import com.smsshield.domain.detector.IngestionCheckResult
 import com.smsshield.domain.model.ScanItem
+import com.smsshield.domain.registry.CollectRequestInfo
+import com.smsshield.domain.registry.SupportedPaymentApps
 import com.smsshield.domain.registry.SupportedSmsApps
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -18,7 +20,7 @@ import kotlinx.coroutines.flow.first
  * Opt-in NotificationListenerService for real-time security alerting.
  *
  * Responsibilities:
- * 1. Verifies notification source against SupportedSmsApps whitelist.
+ * 1. Verifies notification source against SupportedSmsApps and SupportedPaymentApps registries.
  * 2. Enforces user opt-in (drops all events immediately if monitoring is disabled).
  * 3. Extracts visible notification content defensively via NotificationParser.
  * 4. Deduplicates repeated notification triggers and applies rate limiting.
@@ -34,11 +36,19 @@ class SMSNotificationListener : NotificationListenerService() {
         var isConnected: Boolean = false
             private set
 
-        // Expose supported SMS packages for UI and verification
+        // Expose supported packages for UI and verification
         val SUPPORTED_SMS_PACKAGES = setOf(
             SupportedSmsApps.PACKAGE_GOOGLE_MESSAGES,
             SupportedSmsApps.PACKAGE_SAMSUNG_MESSAGES,
             SupportedSmsApps.PACKAGE_XIAOMI_MESSAGES
+        )
+
+        val SUPPORTED_PAYMENT_PACKAGES = setOf(
+            SupportedPaymentApps.PACKAGE_GOOGLE_PAY,
+            SupportedPaymentApps.PACKAGE_PHONEPE,
+            SupportedPaymentApps.PACKAGE_PAYTM,
+            SupportedPaymentApps.PACKAGE_BHIM,
+            SupportedPaymentApps.PACKAGE_CRED
         )
     }
 
@@ -82,35 +92,83 @@ class SMSNotificationListener : NotificationListenerService() {
         if (sbn == null) return
 
         val packageName = sbn.packageName
+        val isSms = SupportedSmsApps.isSupported(packageName)
+        val isPayment = SupportedPaymentApps.isSupported(packageName)
 
-        // 1. Whitelist Check: strictly reject all non-SMS apps at listener boundary
-        if (!SupportedSmsApps.isSupported(packageName)) {
+        // 1. Whitelist Check: strictly reject all unapproved apps at listener boundary
+        if (!isSms && !isPayment) {
             return
         }
 
         serviceScope.launch {
-            // 2. Monitoring Preference Check: can be disabled immediately by user
-            val prefs = preferencesRepository.userPreferencesFlow.first()
-            if (!prefs.isMonitoringEnabled) {
-                Log.d(TAG, "Monitoring is disabled in user preferences; dropping notification from $packageName.")
-                return@launch
-            }
+            try {
+                // 2. Monitoring Preference Check: can be disabled immediately by user
+                val prefs = preferencesRepository.userPreferencesFlow.first()
+                if (!prefs.isMonitoringEnabled) {
+                    Log.d(TAG, "Monitoring is disabled in user preferences; dropping notification from $packageName.")
+                    return@launch
+                }
 
-            // 3. Defensive Content Parsing
-            when (val parseResult = NotificationParser.parse(sbn)) {
-                is NotificationParseResult.Success -> {
-                    processIncomingSms(parseResult.parsed)
+                if (isPayment && !prefs.isPaymentAppMonitoringEnabled) {
+                    Log.d(TAG, "Payment app monitoring is disabled in preferences; dropping notification from $packageName.")
+                    return@launch
                 }
-                is NotificationParseResult.BypassedBenignOtp -> {
-                    Log.d(TAG, "Benign OTP notification safely bypassed.")
+
+                // 3. Defensive Content Parsing
+                when (val parseResult = NotificationParser.parse(sbn, allowPaymentApps = prefs.isPaymentAppMonitoringEnabled)) {
+                    is NotificationParseResult.Success -> {
+                        processIncomingSms(parseResult.parsed)
+                    }
+                    is NotificationParseResult.PaymentCollectRequest -> {
+                        processPaymentCollectRequest(parseResult.parsed, parseResult.collectInfo)
+                    }
+                    is NotificationParseResult.BypassedBenignOtp -> {
+                        Log.d(TAG, "Benign OTP notification safely bypassed.")
+                    }
+                    is NotificationParseResult.RedactedOrEmpty -> {
+                        Log.d(TAG, "Notification from $packageName contained no readable text or was redacted by OS.")
+                    }
+                    is NotificationParseResult.IgnoredUnsupportedPackage -> {
+                        // Ignored
+                    }
                 }
-                is NotificationParseResult.RedactedOrEmpty -> {
-                    Log.d(TAG, "Notification from $packageName contained no readable text or was redacted by OS.")
-                }
-                is NotificationParseResult.IgnoredUnsupportedPackage -> {
-                    // Ignored
-                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error handling incoming notification defensively: ${e.message}", e)
             }
+        }
+    }
+
+    private suspend fun processPaymentCollectRequest(
+        parsed: ParsedSmsNotification,
+        collectInfo: CollectRequestInfo
+    ) {
+        // 4. Duplicate Detection & Rate Limiting Check
+        val checkResult = duplicateDetector.checkAndRecord(
+            packageName = parsed.packageName,
+            sender = parsed.sender,
+            messageText = parsed.messageText,
+            currentTimeMs = parsed.timestamp
+        )
+
+        if (checkResult !is IngestionCheckResult.Accepted) {
+            return
+        }
+
+        val scanRepository = ScanRepository(applicationContext, database, preferencesRepository)
+        val scanResult = scanRepository.scanMessage(
+            messageText = parsed.messageText,
+            sourceType = "payment_notification",
+            sourcePackage = parsed.packageName
+        )
+
+        scanResult.onSuccess { scanItem ->
+            Log.i(TAG, "Processed payment collect notification: classification=${scanItem.classification.name}")
+            val alertPayload = AlertDecisionEngine.evaluate(scanItem)
+            if (alertPayload.shouldAlert || scanItem.riskScore?.let { it >= 70.0 } == true) {
+                AlertNotificationManager.showSecurityAlert(applicationContext, scanItem)
+            }
+        }.onFailure { err ->
+            Log.e(TAG, "Failed to scan payment collect notification: ${err.message}")
         }
     }
 

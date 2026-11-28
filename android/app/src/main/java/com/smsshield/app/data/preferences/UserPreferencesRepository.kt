@@ -16,6 +16,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     companion object {
         val KEY_MONITORING_ENABLED = booleanPreferencesKey("is_monitoring_enabled")
+        val KEY_PAYMENT_APP_MONITORING_ENABLED = booleanPreferencesKey("is_payment_app_monitoring_enabled")
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("has_completed_onboarding")
         val KEY_BACKEND_URL = stringPreferencesKey("backend_url")
         val KEY_DATA_RETENTION_DAYS = intPreferencesKey("data_retention_days")
@@ -35,6 +36,7 @@ class UserPreferencesRepository(private val context: Context) {
         .map { preferences ->
             UserPreferences(
                 isMonitoringEnabled = preferences[KEY_MONITORING_ENABLED] ?: false,
+                isPaymentAppMonitoringEnabled = preferences[KEY_PAYMENT_APP_MONITORING_ENABLED] ?: false,
                 hasCompletedOnboarding = preferences[KEY_ONBOARDING_COMPLETED] ?: false,
                 backendUrl = preferences[KEY_BACKEND_URL] ?: DEFAULT_BACKEND_URL,
                 dataRetentionDays = preferences[KEY_DATA_RETENTION_DAYS] ?: DEFAULT_RETENTION_DAYS
@@ -44,6 +46,12 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setMonitoringEnabled(enabled: Boolean) {
         context.userDataStore.edit { preferences ->
             preferences[KEY_MONITORING_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setPaymentAppMonitoringEnabled(enabled: Boolean) {
+        context.userDataStore.edit { preferences ->
+            preferences[KEY_PAYMENT_APP_MONITORING_ENABLED] = enabled
         }
     }
 

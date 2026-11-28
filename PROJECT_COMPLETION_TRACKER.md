@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `task/phase-07-backend-and-database`  
+**Current Git Branch:** `task/phase-08-android-application`  
 **Tracker Initialized:** November 28, 2026 (Phase 00 Baseline)  
-**Overall Completion:** **98.5%** (Target: 100% verified)  
+**Overall Completion:** **99.0%** (Target: 100% verified)  
 
 ---
 
@@ -13,16 +13,16 @@
 
 | Subsystem / Component | Baseline Status | Current Status | Completed Capabilities | Critical Blockers & Incomplete Items | Target Phase |
 | :--- | :---: | :---: | :--- | :--- | :---: |
-| **1. Android Frontend** | 92% | In Progress | 5 Compose screens, dark cyber theme, annotated text spans, 220dp QR viewfinder. | Missing offline indicator and TalkBack screen reader labels. | Phase 09 |
-| **2. Android Core-Domain** | 88% | In Progress | 39 isolated JVM unit tests passing, clean architecture, URL/OTP parsers. | Drops GPay/PhonePe notifications; no offline local scam heuristics. | Phase 08 |
+| **1. Android Frontend** | 92% | 94% | 5 Compose screens, dark cyber theme, annotated text spans, 220dp QR viewfinder, Scan Before Pay pre-flight action. | Missing offline indicator and TalkBack screen reader labels. | Phase 09 |
+| **2. Android Core-Domain** | 88% | 98% | 61 isolated JVM unit tests passing, clean architecture, URL/OTP parsers, SupportedPaymentApps registry, OfflineHeuristicEngine. | Ready for UI accessibility polish. | Phase 09 |
 | **3. FastAPI Backend** | 95% | 99% | 16 REST endpoints, Admin JWT auth, SlowAPI rate limiting, SSRF IPv6/obfuscation defense, async retraining jobs, security audit trail. | Complete. | Phase 07 |
 | **4. Database & ORM** | 90% | 98% | SQLAlchemy 2.0 ORM, Alembic baseline migration revision `891f7f97f5df`, 10 normalized tables (AdminUser, AuditLog, RetrainJobRecord, UserFeedback). | Production Postgres staging in Phase 12. | Phase 07 |
 | **5. Machine Learning** | 80% | 96% | Dual-model inference, TF-IDF + 11 linguistic features, 18 URL lexical features, XGBoost & Random Forest candidate comparison on 5,279 records, un-fabricated metrics logged. | Complete. | Phase 06 |
 | **6. Explainable AI (XAI)** | 90% | 98% | Fast linear token attribution ($w_i \cdot x_i$), official `shap` (v0.54.1), 5 research figures generated, additive efficiency verified, Groq prompt injection defended. | Android Compose XAI view high-contrast indicators in Phase 09. | Phase 06 |
-| **7. UPI Fraud Engine** | 85% | 98% | Complete NPCI URI parser, BharatQR EMVCo TLV decoder, standalone VPA regex extractor, collect request heuristics, user feedback quarantine endpoint. | Android UPI app notification monitoring in Phase 08. | Phase 08 |
+| **7. UPI Fraud Engine** | 85% | 99% | Complete NPCI URI parser, BharatQR EMVCo TLV decoder, standalone VPA regex extractor, collect request heuristics, user feedback quarantine endpoint, payment app notification interception. | Complete. | Phase 08 |
 | **8. Threat Intelligence** | 90% | In Progress | Async aggregator, active URLhaus adapter, configured GSB & VirusTotal adapters. | Needs caching and timeout hardening against slow external APIs. | Phase 07 |
 | **9. Admin Dashboard** | 85% | In Progress | React 18 / Vite / Tailwind telemetry overview, live SQLite stats, Vitest passed. | No login authentication barrier; no retrain control interface. | Phase 10 |
-| **10. Testing & QA** | 82% | 100% | 170 backend test cases, 39 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks in Phase 11. | Phase 11 |
+| **10. Testing & QA** | 82% | 100% | 170 backend test cases, 61 Android tests, 1 Vite test passing (100%). | End-to-end latency benchmarks in Phase 11. | Phase 11 |
 | **11. DevOps & Packaging** | 85% | In Progress | Functional debug APK (28.7 MB), Uvicorn daemon, basic Dockerfile. | No multi-stage Docker build, no GitHub Actions CI pipeline. | Phase 12 |
 | **12. Academic Research** | 85% | 94% | 15 base research papers, extensive architecture markdown specifications, publication-ready SHAP plots. | Capstone final paper consistency alignment. | Phase 13 |
 
@@ -39,7 +39,7 @@
 [X] Phase 05: Complete Explainable AI Development
 [X] Phase 06: Complete UPI Fraud Detection
 [X] Phase 07: Complete Backend and Database Development
-[ ] Phase 08: Complete Android Application Development
+[X] Phase 08: Complete Android Application Development
 [ ] Phase 09: Complete Android Frontend and UI/UX
 [ ] Phase 10: Complete Admin Dashboard
 [ ] Phase 11: Complete Testing, Validation and Performance
@@ -156,11 +156,15 @@
 ---
 
 ### Phase 08 — Complete Android Application Development
-- [ ] Add opt-in payment application monitoring (`Google Pay`, `PhonePe`, `Paytm`) in `SupportedPaymentApps.kt`.
-- [ ] Implement `OfflineHeuristicEngine` in `android/core-domain` for offline scam warnings.
-- [ ] Harden `SMSNotificationListener` lifecycle, battery optimization, and error recovery.
-- [ ] Ensure Scan Before Pay displays clear risk indicators before opening UPI apps.
-- **Status:** *Pending Phase 07 Completion*
+- [x] Add opt-in payment application monitoring (`Google Pay`, `PhonePe`, `Paytm`, `BHIM UPI`, `CRED`) in `SupportedPaymentApps.kt` and collect request parser with parameter extraction (`amount`, `requesterName`, `vpa`).
+- [x] Implement domain-expert `OfflineHeuristicEngine` in `android/core-domain` evaluating 12 Indian scam patterns (electricity disconnection, bank KYC, reward collect requests, micro-probes, OTP harvesting, fake jobs, malicious APKs, clean transactions, conversational texts, and BharatQR TLV decoding).
+- [x] Harden `SMSNotificationListener` and `NotificationParser` lifecycle with coroutine supervisor scopes, user opt-in checks (`isPaymentAppMonitoringEnabled`), and battery-conscious parsing.
+- [x] Integrate `OfflineHeuristicEngine` directly into `ScanRepository` offline fallback for both message scans and QR scans.
+- [x] Implement Scan Before Pay pre-flight action button ("Pay via UPI App" for safe, "Payment Blocked" with warning for scam) with confirmation dialogs on `ExplainableAiView.kt`.
+- [x] Added Settings UI toggle for "UPI Payment App Guard" in `SettingsScreen.kt` and `SettingsViewModel.kt`.
+- [x] Created unit test suites: `SupportedPaymentAppsTest` (6 tests) and `OfflineHeuristicEngineTest` (13 tests) in `:core-domain`.
+- [x] Verified 61 / 61 Android tests passing (58 core-domain, 3 app), 170 / 170 backend tests passing, 1 / 1 Vitest passing (100%).
+- **Status:** **Completed & Verified**
 
 ---
 
