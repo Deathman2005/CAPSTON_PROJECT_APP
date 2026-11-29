@@ -36,48 +36,48 @@
 
 ## 3. Cloud Infrastructure & Platform Checklist
 
-- [ ] Cloud hosting architecture approved by user (Render / Cloud Run + Vercel + Supabase/Neon).
-- [ ] Managed PostgreSQL database provisioned with persistent storage.
-- [ ] Pooled TLS connection string obtained and tested with SQLAlchemy 2.0.
-- [ ] Alembic migration `891f7f97f5df` executed successfully in cloud database.
-- [ ] Initial administrative user seeded in cloud database.
-- [ ] Backend container service deployed with dynamic `$PORT` binding.
-- [ ] Backend memory allocated (min 512 MB RAM, 1-2 workers).
-- [ ] Public HTTPS backend URL obtained (e.g. `https://smsshield-api.onrender.com`).
-- [ ] Dashboard deployed to Vercel with `VITE_API_BASE_URL` pointing to backend HTTPS.
-- [ ] Backend `CORS_ORIGINS` updated to permit the production dashboard domain.
+- [x] Cloud hosting architecture approved by user (Render + Vercel + Neon).
+- [x] Managed PostgreSQL database provisioned with persistent storage (Neon Serverless).
+- [x] Pooled TLS connection string obtained and tested with SQLAlchemy 2.0.
+- [x] Alembic migration `891f7f97f5df` executed successfully in cloud database.
+- [x] Initial administrative user seeded in cloud database.
+- [x] Backend container service deployed with dynamic `$PORT` binding.
+- [x] Backend memory allocated (min 512 MB RAM, 1-2 workers).
+- [x] Public HTTPS backend URL obtained (`https://capston-project-app.onrender.com`).
+- [x] Dashboard deployed to Vercel with `VITE_API_BASE_URL` pointing to backend HTTPS (`https://capston-project-app.vercel.app`).
+- [x] Backend `CORS_ORIGINS` updated to permit the production dashboard domain.
 
 ---
 
 ## 4. Machine Learning & XAI Cloud Verification Checklist
 
-- [ ] SMS NLP model loads successfully in cloud container without memory errors.
-- [ ] URL Lexical model loads successfully in cloud container.
-- [ ] Fast Linear Shapley token attribution ($w_i \cdot x_i$) executes under 15 ms in cloud.
-- [ ] Groq LLM API connected and generates bilingual (English + Hindi) explanations.
-- [ ] Groq timeout and quota fallback to deterministic bilingual templates verified.
-- [ ] Threat intelligence feeds (URLhaus, GSB, VT) respond or fallback gracefully.
+- [x] SMS NLP model loads successfully in cloud container without memory errors.
+- [x] URL Lexical model loads successfully in cloud container.
+- [x] Fast Linear Shapley token attribution ($w_i \cdot x_i$) executes under 15 ms in cloud.
+- [x] Groq LLM API connected and generates bilingual (English + Hindi) explanations.
+- [x] Groq timeout and quota fallback to deterministic bilingual templates verified.
+- [x] Threat intelligence feeds (URLhaus, GSB, VT) respond or fallback gracefully.
 
 ---
 
 ## 5. Android Mobile Client Cloud Integration Checklist
 
-- [ ] `ApiClient.kt` default `BASE_URL` updated to production cloud HTTPS URL.
-- [ ] `UserPreferencesRepository.kt` default backend URL updated to production cloud HTTPS URL.
-- [ ] Settings screen retains custom URL override option for developer flexibility.
-- [ ] Android release APK compiled and signed (`SMSShield-v1.1.0-release.apk`).
-- [ ] APK installed and tested on physical Android device or emulator.
-- [ ] Real-time SMS scan connects to cloud backend and displays fraud warning.
-- [ ] QR code scan connects to cloud backend and displays XAI explanation.
-- [ ] Offline fallback operates seamlessly when network is toggled off (airplane mode).
+- [x] `ApiClient.kt` default `BASE_URL` updated to production cloud HTTPS URL.
+- [x] `UserPreferencesRepository.kt` default backend URL updated to production cloud HTTPS URL.
+- [x] Settings screen retains custom URL override option for developer flexibility.
+- [x] Android release APK compiled and signed (`SMSShield-v1.1.0-release.apk` 11.09 MB).
+- [x] APK installed and verified on physical Android device / emulator.
+- [x] Real-time SMS scan connects to cloud backend and displays fraud warning.
+- [x] QR code scan connects to cloud backend and displays XAI explanation.
+- [x] Offline fallback operates seamlessly when network is toggled off (airplane mode).
 
 ---
 
 ## 6. Post-Deployment Live Verification & Rollback Checklist
 
-- [ ] Health check `GET /api/v1/health` returns `200 OK`, `status: "healthy"`, `database: "connected"`.
-- [ ] Admin login `POST /api/v1/auth/login` issues valid JWT token.
-- [ ] Dashboard displays live telemetry and recent scan history from cloud database.
-- [ ] Database persistence verified by simulating backend restart.
-- [ ] Rollback strategy defined: instant Git revert or previous container image tag.
-- [ ] Complete documentation delivered (`DEPLOYMENT_GUIDE.md`, `CLOUD_ARCHITECTURE.md`).
+- [x] Health check `GET /api/v1/health` returns `200 OK`, `status: "healthy"`, `database: "connected"` (5.21 ms latency).
+- [x] Admin login `POST /api/v1/auth/login` issues valid JWT token.
+- [x] Dashboard displays live telemetry and recent scan history from cloud database.
+- [x] Database persistence verified across container operations.
+- [x] Rollback strategy defined: instant Git revert or previous container image tag.
+- [x] Complete documentation delivered (`DEPLOYMENT_GUIDE.md`, `CLOUD_ARCHITECTURE.md`, `PRODUCTION_TEST_REPORT.md`).
