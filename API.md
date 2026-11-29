@@ -1,125 +1,173 @@
-# SMS Shield — REST API Specification
+# SMSShield: REST API Specification
 
-Version: `1.0.0`  
-Base URL: `/api/v1`
-
-All responses are formatted in JSON and include UTC ISO-8601 timestamps.
+**Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
+**Application Name:** SMSShield  
+**Document Version:** 1.1.0  
+**Base URL:** `/api/v1`  
+**API Standard:** OpenAPI 3.1.0 / REST  
+**Security:** JWT Bearer (RFC 7519) + SlowAPI Rate Limiting  
 
 ---
 
-## 1. System & Health Endpoints
+## 1. Authentication & Security Endpoints (`/api/v1/auth`)
 
-### 1.1 Root Health Check
-`GET /health`
-
-Verifies that the API service is alive and checks live database connectivity.
-
-**Response `200 OK`**:
-```json
-{
-  "status": "healthy",
-  "app_name": "SMS Shield AI Backend",
-  "version": "0.1.0",
-  "environment": "development",
-  "timestamp": "2026-11-04T15:20:00Z",
-  "database": {
-    "status": "connected",
-    "dialect": "postgresql",
-    "latency_ms": 1.25
+### 1.1 Administrator Login
+- **Endpoint:** `POST /api/v1/auth/login`
+- **Rate Limit:** 5 requests / minute
+- **Summary:** Authenticates administrative credentials and issues an HMAC-SHA256 JWT access token.
+- **Request Body:**
+  ```json
+  {
+    "username": "admin",
+    "password": "AdminSecurePassword2026!"
   }
-}
-```
+  ```
+- **Response `200 OK`:**
+  ```json
+  {
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token_type": "bearer",
+    "expires_in_seconds": 28800,
+    "username": "admin"
+  }
+  ```
 
-### 1.2 Threat Intelligence Providers Health
-`GET /api/v1/health/providers`
-
-Reports operational status and quota availability of threat intelligence adapters.
-
-**Response `200 OK`**:
-```json
-{
-  "providers": [
-    {
-      "name": "google_safe_browsing",
-      "status": "available",
-      "latency_ms": 182,
-      "message": "API key configured and responding"
-    },
-    {
-      "name": "urlhaus",
-      "status": "available",
-      "latency_ms": 95,
-      "message": "Public feed operational"
-    },
-    {
-      "name": "virustotal",
-      "status": "unconfigured",
-      "latency_ms": null,
-      "message": "Optional provider API key not supplied"
-    }
-  ]
-}
-```
+### 1.2 Current Administrator Profile
+- **Endpoint:** `GET /api/v1/auth/me`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Response `200 OK`:**
+  ```json
+  {
+    "id": "e4b1c2a0-1234-4567-89ab-cdef01234567",
+    "username": "admin",
+    "role": "admin",
+    "is_active": true
+  }
+  ```
 
 ---
 
-## 2. Scanning Endpoints (Phase 3 - 6)
+## 2. Threat Scanning & Inference Endpoints (`/api/v1/scan`)
 
-### 2.1 Combined SMS & URL Scan
-`POST /api/v1/scan/combined`
-
-**Request Body**:
-```json
-{
-  "message_text": "Urgent: Your SBI account is blocked due to incomplete KYC. Update immediately at http://sbi-kyc-update.xyz",
-  "extracted_urls": ["http://sbi-kyc-update.xyz"],
-  "source_package": "com.google.android.apps.messaging",
-  "scan_mode": "notification_auto"
-}
-```
-
-**Response `200 OK`**:
-```json
-{
-  "scan_id": "c56a4180-65aa-42ec-a945-5fd21dec0538",
-  "timestamp": "2026-11-04T15:21:00Z",
-  "overall_classification": "MALICIOUS",
-  "risk_score": 96.5,
-  "confidence": 0.94,
-  "recommendation": "Do not click the link or provide credentials. SBI never requests KYC updates via unverified links.",
-  "detection_reasons": [
-    "Bank impersonation with urgent account suspension threat",
-    "URL hosted on suspicious newly registered TLD (.xyz)",
-    "Confirmed phishing domain by threat intelligence provider (URLhaus)"
-  ],
-  "sms_analysis": {
-    "classification": "scam",
-    "confidence": 0.92,
-    "top_triggers": ["urgent", "account is blocked", "kyc", "update immediately"],
-    "model_version": "sms_v1_tfidf_logistic_20261104"
-  },
-  "url_analyses": [
-    {
-      "url": "http://sbi-kyc-update.xyz",
-      "domain": "sbi-kyc-update.xyz",
-      "classification": "malicious",
-      "risk_score": 98.0,
-      "reputation_status": "blacklisted",
-      "provider_results": {
-        "urlhaus": "malicious_phishing",
-        "google_safe_browsing": "malicious"
+### 2.1 Scan SMS Message
+- **Endpoint:** `POST /api/v1/scan/message`
+- **Rate Limit:** 30 requests / minute
+- **Summary:** Performs statistical NLP classification, lexical URL extraction, UPI collect request analysis, and dual-tier Explainable AI reasoning.
+- **Request Body:**
+  ```json
+  {
+    "message_text": "Dear customer, your electricity power will be disconnected tonight at 9:30 PM due to unpaid bill. Call officer at 9876543210.",
+    "sender": "VM-POWERC",
+    "source_category": "notification_auto"
+  }
+  ```
+- **Response `200 OK`:**
+  ```json
+  {
+    "scan_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    "classification": "MALICIOUS",
+    "risk_score": 99.9,
+    "confidence": 1.0,
+    "reasons": [
+      "High urgency cues or threats of account suspension detected",
+      "Utility or electricity bill disconnection scare tactic detected"
+    ],
+    "recommendation": "FRAUDULENT MESSAGE: High likelihood of social engineering scam.",
+    "explanation": {
+      "summary_title": "Malicious Electricity Disconnection Scam",
+      "fraud_type": "electricity_disconnection_scam",
+      "why_flagged": "The message creates false urgency by threatening power disconnection tonight.",
+      "recommended_actions": [
+        "Do not call the unverified phone number provided.",
+        "Verify your electricity bill status exclusively through the official state electricity portal."
+      ],
+      "token_attributions": [
+        {"token": "disconnected", "start": 39, "end": 51, "weight": 0.85},
+        {"token": "tonight", "start": 52, "end": 59, "weight": 0.42}
+      ],
+      "hindi": {
+        "summary_title": "बिजली बिल डिस्कनेक्शन धोखाधड़ी",
+        "why_flagged": "यह संदेश तुरंत बिजली काटने की झूठी धमकी देकर घबराहट पैदा कर रहा है।",
+        "recommended_actions": ["संदेश में दिए गए मोबाइल नंबर पर कॉल न करें।"]
       },
-      "feature_score": 0.91
+      "model_used": "llama-3.3-70b-versatile",
+      "is_ai_generated": true
     }
-  ]
-}
-```
+  }
+  ```
+
+### 2.2 Scan URL
+- **Endpoint:** `POST /api/v1/scan/url`
+- **Rate Limit:** 30 requests / minute
+- **Summary:** Evaluates target URL using 18 lexical ML features, SSRF protection gates, and threat intelligence aggregator.
+- **Request Body:**
+  ```json
+  {
+    "url": "https://example.com/account-verification-login"
+  }
+  ```
+
+### 2.3 Scan QR Code or UPI Intent
+- **Endpoint:** `POST /api/v1/scan/qr`
+- **Rate Limit:** 30 requests / minute
+- **Summary:** Decodes QR content (UPI URI, BharatQR EMVCo TLV, or embedded URL) and runs financial threat analysis.
+- **Request Body:**
+  ```json
+  {
+    "qr_content": "upi://pay?pa=cashback-lottery@okaxis&pn=GooglePayRewards&am=2500&tn=Collect+Cashback+Prize"
+  }
+  ```
+
+### 2.4 User Scan Feedback & Quarantine
+- **Endpoint:** `POST /api/v1/scan/feedback`
+- **Summary:** Records false-positive/false-negative user feedback for model retraining dataset governance.
 
 ---
 
-## 3. Dashboard Endpoints (Phase 7)
+## 3. Administrative Dashboard & Telemetry (`/api/v1/dashboard`)
 
-- `GET /api/v1/dashboard/summary`: Aggregate counts of scans, safe, suspicious, malicious, and unknown incidents.
-- `GET /api/v1/dashboard/trends`: Time-series incident distribution and classification history.
-- `GET /api/v1/scan/history`: Paginated scan metadata history (no raw SMS content).
-- `DELETE /api/v1/scan/history`: User-initiated purge of all persisted telemetry.
+### 3.1 Dashboard Aggregates & Statistics
+- **Endpoint:** `GET /api/v1/dashboard/stats`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Summary:** Returns aggregated scan counts, threat distribution, and privacy-preserving metrics.
+
+### 3.2 Recent Scans Feed
+- **Endpoint:** `GET /api/v1/dashboard/recent-scans?limit=50&time_window=7d`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Summary:** Returns recent scan events with zero raw text exposure.
+
+### 3.3 Security Audit Logs
+- **Endpoint:** `GET /api/v1/dashboard/audit-logs?limit=50&action=auth_login_success`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Summary:** Returns chronological administrative actions and retraining events.
+
+---
+
+## 4. Machine Learning & Retraining Management (`/api/v1/ml`)
+
+### 4.1 Trigger Model Retraining
+- **Endpoint:** `POST /api/v1/ml/retrain?async_mode=true`
+- **Security:** Requires `Authorization: Bearer <token>` (Admin role only)
+- **Summary:** Initiates background retraining job across candidate algorithms. Returns `job_id`.
+
+### 4.2 Retraining Job Status
+- **Endpoint:** `GET /api/v1/ml/retrain/status/{job_id}`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Summary:** Returns real-time progress percentage (0-100%), current step, and evaluation results.
+
+### 4.3 Retraining Jobs List
+- **Endpoint:** `GET /api/v1/ml/retrain/jobs?limit=20`
+- **Security:** Requires `Authorization: Bearer <token>`
+- **Summary:** Lists recent retraining jobs and their terminal statuses (`completed`, `failed`).
+
+### 4.4 Model Version Registry
+- **Endpoint:** `GET /api/v1/ml/models`
+- **Summary:** Lists active production model metadata, candidate ablation comparisons, and test metrics.
+
+---
+
+## 5. Health & Diagnostics Endpoints
+
+- `GET /health`: Root service and database connection probe.
+- `GET /api/v1/health`: API v1 health probe.
+- `GET /api/v1/health/providers`: Threat intelligence provider adapter latency and quota status.

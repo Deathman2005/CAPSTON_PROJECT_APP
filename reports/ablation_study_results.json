@@ -1,0 +1,26 @@
+{
+  "tfidf_only": {
+    "name": "TF-IDF N-grams (1,2) Only",
+    "accuracy": 0.9823,
+    "precision": 0.9604,
+    "recall": 0.9065,
+    "f1_score": 0.9327,
+    "pr_auc": 0.9729
+  },
+  "linguistic_only": {
+    "name": "Domain Linguistic Features Only",
+    "accuracy": 0.8813,
+    "precision": 0.6512,
+    "recall": 0.2617,
+    "f1_score": 0.3733,
+    "pr_auc": 0.5381
+  },
+  "hybrid_production": {
+    "name": "Hybrid Architecture (TF-IDF + Linguistic)",
+    "accuracy": 0.9331,
+    "precision": 0.9655,
+    "recall": 0.5234,
+    "f1_score": 0.6788,
+    "pr_auc": 0.9551
+  }
+}

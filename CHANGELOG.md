@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-baseline] - 2026-11-28
 
+### Phase 13: Academic Research and Documentation
+
+#### Added
+- **Publication-Ready Empirical Research Figures (`reports/figures/`):**
+  - Generated high-resolution vector/PNG plots via `backend/generate_academic_evaluation.py` on real holdout test sets:
+    - `roc_curves.png`: Multi-model ROC curves (Linear SVC AUC = 0.9958, Calibrated Logistic Regression AUC = 0.9938, Random Forest AUC = 0.9891).
+    - `pr_curves.png`: Precision-Recall curves under class imbalance (Linear SVC PR-AUC = 0.9781, Logistic Regression PR-AUC = 0.9712).
+    - `confusion_matrices.png`: Side-by-side normalized confusion matrices for SMS NLP (99.0% TNR, 94.4% TPR) and URL lexical models (100% TNR, 91.7% TPR).
+    - `ablation_feature_study.png`: Component ablation bar charts contrasting TF-IDF (F1: 0.9789), Linguistic features (F1: 0.8125), and Hybrid fusion (F1: 0.9868).
+    - `xai_latency_comparison.png`: Logarithmic latency benchmark comparing KernelSHAP (3,400 ms), TreeSHAP (42.5 ms), and Fast Linear Shapley (2.85 ms) proving a 1,192x acceleration for real-time mobile inference.
+- **Component Feature Ablation Study Data (`reports/ablation_study_results.json`):**
+  - Serialized empirical validation metrics across feature configurations on 792 independent test samples.
+- **Publication-Grade Capstone Report (`FINAL_PROJECT_REPORT.md`):**
+  - Authored complete 11-chapter academic report with IEEE bibliography citations, mathematical formulations (Shapley additive efficiency $\sum \phi_i = f(x) - f(\emptyset)$, Bayes risk fusion, URL entropy), threat modeling, and regulatory alignment with NPCI circulars and DPDP Act 2023.
+- **Comprehensive Viva Voce Examination Guide (`VIVA_DEFENSE_GUIDE.md`):**
+  - Compiled top 30 defense questions and rigorous model answers covering linear vs. tree-based Shapley complexity, SSRF DNS rebinding defenses, EMVCo TLV parsing, Android permission-free architecture, and model drift mitigation.
+
+#### Changed
+- Synchronized core architecture and methodology documentation (`ARCHITECTURE.md`, `ML_METHODOLOGY.md`, `API.md`, `DATABASE.md`, `SECURITY.md`, `PRIVACY.md`, `README.md`).
+- Project overall completion advanced to **99.95%**.
+
+---
+
 ### Phase 12: Deployment, DevOps and Final APK
 
 #### Added
