@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
  */
 object ApiClient {
 
-    const val DEFAULT_BASE_URL = "http://10.0.2.2:8000/"
+    const val DEFAULT_BASE_URL = "https://capston-project-app.onrender.com/"
 
     private var currentBaseUrl: String = DEFAULT_BASE_URL
     private var cachedApi: SmsShieldApi? = null

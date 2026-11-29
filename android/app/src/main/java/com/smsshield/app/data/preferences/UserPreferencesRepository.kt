@@ -21,7 +21,7 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_BACKEND_URL = stringPreferencesKey("backend_url")
         val KEY_DATA_RETENTION_DAYS = intPreferencesKey("data_retention_days")
 
-        const val DEFAULT_BACKEND_URL = "http://10.0.2.2:8000"
+        const val DEFAULT_BACKEND_URL = "https://capston-project-app.onrender.com"
         const val DEFAULT_RETENTION_DAYS = 30
     }
 
