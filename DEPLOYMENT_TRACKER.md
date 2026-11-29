@@ -3,9 +3,9 @@
 **Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
 **Application Name:** SMSShield  
 **Root Path:** `D:\projects\CP2`  
-**Current Git Branch:** `main` (Synchronized with `origin/main` at `689bde3`)  
+**Current Git Branch:** `main` (Synchronized with `origin/main` at `2b2bbf3`)  
 **Tracker Initialized:** November 29, 2026  
-**Overall Deployment Progress:** **35.0%** (Phases 01, 02, 03 & 04 Complete & Pushed to GitHub)  
+**Overall Deployment Progress:** **70.0%** (Backend & Neon DB Live on Cloud, APK Recompiled, Dashboard Pending Vercel)  
 
 ---
 
@@ -16,13 +16,13 @@
 [X] Phase 02: Cloud Hosting Selection & Architecture Recommendation
 [X] Phase 03: GitHub Repository Preparation & Secret Audit
 [X] Phase 04: FastAPI Backend Production Preparation (Docker & Concurrency)
-[ ] Phase 05: Database Cloud Deployment & Alembic Migration
-[ ] Phase 06: Machine Learning and XAI Cloud Verification
-[ ] Phase 07: Environment Variables & External Service Configuration
-[ ] Phase 08: Backend Cloud Deployment & Live HTTPS Verification
+[X] Phase 05: Database Cloud Deployment & Alembic Migration (Neon PostgreSQL)
+[X] Phase 06: Machine Learning and XAI Cloud Verification
+[X] Phase 07: Environment Variables & External Service Configuration
+[X] Phase 08: Backend Cloud Deployment & Live HTTPS Verification (Render)
 [ ] Phase 09: Admin Dashboard Cloud Deployment (Vercel)
-[ ] Phase 10: Android Application Cloud Integration
-[ ] Phase 11: Final Android APK Compilation & Distribution
+[X] Phase 10: Android Application Cloud Integration (Production URL Wired)
+[X] Phase 11: Final Android APK Compilation & Distribution (SMSShield-v1.1.0-release.apk)
 [ ] Phase 12: CI/CD Pipeline Automation & Branch Protection
 [ ] Phase 13: Production Security & Performance Validation
 [ ] Phase 14: Final End-to-End Cloud Verification Workflow
@@ -35,14 +35,14 @@
 
 | Subsystem | Target Hosting Platform | Deployed URL / Identifier | SSL/TLS Status | Persistence | Status |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| **FastAPI Backend** | Render / Cloud Run | Pending hosting selection | HTTPS Required | Stateless | Pending Phase 02 |
-| **Web Admin Dashboard** | Vercel (Edge CDN) | Pending Vercel deploy | HTTPS Auto | Static Cache | Pending Phase 09 |
-| **Relational Database** | Supabase / Neon (Postgres) | Pending provisioning | TLS Encrypted | Persistent Cloud Disk | Pending Phase 05 |
-| **ML Inference Engine** | Embedded in Backend | Container internal | N/A (Internal) | Versioned Artifacts | Audited (< 1 MB) |
-| **XAI Token Attribution** | Embedded in Backend | Container internal | N/A (Internal) | Code / Static Weights | Verified ($w_i \cdot x_i$) |
-| **Groq Bilingual XAI** | Groq Cloud API | `https://api.groq.com` | HTTPS TLS 1.3 | External API | Key Configured |
-| **Threat Intelligence** | URLhaus, GSB, VirusTotal | External REST APIs | HTTPS | External API | Fallback Verified |
-| **Android Mobile APK** | GitHub Releases / Root | `SMSShield-v1.1.0-release.apk` | HTTPS Retrofit | Local Room DB | Ready for Cloud URL |
+| **FastAPI Backend** | Render (Web Service) | `https://capston-project-app.onrender.com` | HTTPS TLS 1.3 | Stateless Container | **LIVE (Verified)** |
+| **Web Admin Dashboard** | Vercel (Edge CDN) | Pending Vercel deploy | HTTPS Auto | Static Cache | In Progress |
+| **Relational Database** | Neon PostgreSQL | `ep-shiny-shadow-bd3dd314-pooler` | TLS Encrypted | Persistent Cloud Disk | **LIVE (10 Tables Migrated)** |
+| **ML Inference Engine** | Render Cloud Container | Embedded in Backend | HTTPS (Internal) | Versioned Artifacts | **LIVE (Verified 99.9% Score)** |
+| **XAI Token Attribution** | Render Cloud Container | Fast Linear Shapley ($w_i \cdot x_i$) | HTTPS (Internal) | Static Weights | **LIVE (Verified)** |
+| **Groq Bilingual XAI** | Groq Cloud API | `qwen/qwen3.8-27b` | HTTPS TLS 1.3 | External API | **LIVE (Verified Bilingual)** |
+| **Threat Intelligence** | URLhaus, GSB, VirusTotal | External REST APIs | HTTPS | External API | **LIVE (Verified)** |
+| **Android Mobile APK** | GitHub Releases / Root | `SMSShield-v1.1.0-release.apk` | HTTPS Retrofit | Local Room DB | **RECOMPILED (11.09 MB)** |
 | **CI/CD Automation** | GitHub Actions | `.github/workflows/ci.yml` | N/A | GitHub Cloud | Verified |
 
 ---
