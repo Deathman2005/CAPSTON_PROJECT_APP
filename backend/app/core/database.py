@@ -16,6 +16,10 @@ if "+aiosqlite" in database_url:
     database_url = database_url.replace("+aiosqlite", "")
 if "+asyncpg" in database_url:
     database_url = database_url.replace("+asyncpg", "+psycopg")
+if database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
 
 engine_kwargs: Dict[str, Any] = {
     "echo": settings.DEBUG and settings.ENVIRONMENT == "development",
