@@ -97,7 +97,56 @@ docker compose up -d --build
 - **Dashboard UI:** `http://localhost:5173`
 - **PostgreSQL 16:** `localhost:5432`
 
-### 4.3 Run Live Deployment Smoke Tests
+### 4.3 Manual Local Development Setup
+
+#### Backend Setup
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate  # Or on Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env
+alembic upgrade head
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+#### Dashboard Setup
+```bash
+cd dashboard
+npm install
+cp .env.example .env
+npm run dev
+```
+
+#### Android Setup
+```bash
+cd android
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
+```
+
+### 4.4 Cloud Production Deployment
+
+SMSShield is pre-configured for zero-cost, permanent cloud hosting:
+
+1. **Database (Supabase / Neon):**
+   - Create a free PostgreSQL project on [Supabase](https://supabase.com).
+   - Copy the connection string: `postgresql+psycopg://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require`.
+2. **Backend API (Render / Cloud Run):**
+   - Connect repository to [Render](https://render.com) as a Web Service.
+   - Set Root Directory: `backend`.
+   - Set Environment: `Docker`.
+   - Add environment variables: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`, `GROQ_API_KEY`.
+3. **Web Admin Dashboard (Vercel):**
+   - Import repository to [Vercel](https://vercel.com).
+   - Set Root Directory: `dashboard`.
+   - Framework Preset: `Vite`.
+   - Add Environment Variable: `VITE_API_BASE_URL=https://<your-render-app>.onrender.com`.
+4. **Android Client Cloud Integration:**
+   - Install `SMSShield-v1.1.0-release.apk`.
+   - By default or in in-app **Settings**, set Backend URL to your public HTTPS URL (`https://<your-render-app>.onrender.com`).
+
+### 4.5 Run Live Deployment Smoke Tests
 ```bash
 python scripts/smoke_test.py
 ```

@@ -6,7 +6,12 @@
 *.pem
 *.key
 *.cert
+*.crt
+*.pfx
+*.p12
 secrets/
+*credentials*.json
+*service-account*.json
 
 # Python
 __pycache__/
@@ -37,6 +42,7 @@ ENV/
 env/
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .mypy_cache/
 .ruff_cache/
@@ -45,6 +51,9 @@ htmlcov/
 *.sqlite3
 *.db
 *.sqlite
+*.db-journal
+*.db-wal
+*.db-shm
 
 # Backups
 .backups/
@@ -60,6 +69,8 @@ lerna-debug.log*
 dist/
 dist-ssr/
 *.local
+.npm/
+.eslintcache
 
 # Android & Gradle
 .gradle/
@@ -71,11 +82,14 @@ core-domain/build/
 local.properties
 .idea/
 *.iml
-.cxx/
+*.cxx/
 *.apk
 *.aab
+*.jks
+*.keystore
 captures/
 .externalNativeBuild/
+google-services.json
 
 # Operating System & IDEs
 .DS_Store
@@ -85,3 +99,5 @@ desktop.ini
 *.swp
 *.swo
 *~
+*.orig
+*.bak
