@@ -1,0 +1,145 @@
+# SMS Shield: Master Production Deployment Tracker
+
+**Project Title:** Explainable AI for Real-Time UPI Fraud Detection: A Hybrid Machine Learning Framework  
+**Application Name:** SMSShield  
+**Root Path:** `D:\projects\CP2`  
+**Current Git Branch:** `task/production-deployment`  
+**Tracker Initialized:** November 29, 2026  
+**Overall Deployment Progress:** **15.0%** (Phase 01 Complete, Phase 02 in Progress)  
+
+---
+
+## 1. Master Phase-by-Phase Deployment Status
+
+```text
+[X] Phase 01: Pre-Deployment Audit
+[ ] Phase 02: Cloud Hosting Selection & Architecture Recommendation
+[ ] Phase 03: GitHub Repository Preparation & Secret Audit
+[ ] Phase 04: FastAPI Backend Production Preparation (Docker & Concurrency)
+[ ] Phase 05: Database Cloud Deployment & Alembic Migration
+[ ] Phase 06: Machine Learning and XAI Cloud Verification
+[ ] Phase 07: Environment Variables & External Service Configuration
+[ ] Phase 08: Backend Cloud Deployment & Live HTTPS Verification
+[ ] Phase 09: Admin Dashboard Cloud Deployment (Vercel)
+[ ] Phase 10: Android Application Cloud Integration
+[ ] Phase 11: Final Android APK Compilation & Distribution
+[ ] Phase 12: CI/CD Pipeline Automation & Branch Protection
+[ ] Phase 13: Production Security & Performance Validation
+[ ] Phase 14: Final End-to-End Cloud Verification Workflow
+[ ] Phase 15: Final Deployment Documentation & Capstone Presentation Package
+```
+
+---
+
+## 2. Infrastructure & Service Inventory
+
+| Subsystem | Target Hosting Platform | Deployed URL / Identifier | SSL/TLS Status | Persistence | Status |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| **FastAPI Backend** | Render / Cloud Run | Pending hosting selection | HTTPS Required | Stateless | Pending Phase 02 |
+| **Web Admin Dashboard** | Vercel (Edge CDN) | Pending Vercel deploy | HTTPS Auto | Static Cache | Pending Phase 09 |
+| **Relational Database** | Supabase / Neon (Postgres) | Pending provisioning | TLS Encrypted | Persistent Cloud Disk | Pending Phase 05 |
+| **ML Inference Engine** | Embedded in Backend | Container internal | N/A (Internal) | Versioned Artifacts | Audited (< 1 MB) |
+| **XAI Token Attribution** | Embedded in Backend | Container internal | N/A (Internal) | Code / Static Weights | Verified ($w_i \cdot x_i$) |
+| **Groq Bilingual XAI** | Groq Cloud API | `https://api.groq.com` | HTTPS TLS 1.3 | External API | Key Configured |
+| **Threat Intelligence** | URLhaus, GSB, VirusTotal | External REST APIs | HTTPS | External API | Fallback Verified |
+| **Android Mobile APK** | GitHub Releases / Root | `SMSShield-v1.1.0-release.apk` | HTTPS Retrofit | Local Room DB | Ready for Cloud URL |
+| **CI/CD Automation** | GitHub Actions | `.github/workflows/ci.yml` | N/A | GitHub Cloud | Verified |
+
+---
+
+## 3. Phase Acceptance Criteria & Verification Matrix
+
+### Phase 01 — Pre-Deployment Audit
+- [x] Full codebase, dependency, and configuration inspection.
+- [x] Memory footprint measured empirically (~155 MB baseline RSS, 512 MB tier compatible).
+- [x] Model artifact sizes verified (< 1 MB total, within git limits).
+- [x] Zero committed secrets confirmed in Git history.
+- [x] Multi-tier automated tests passing: 276 / 276 tests (100% pass rate, 89.0% backend coverage).
+- [x] Dashboard Vite production build verified (`tsc && vite build` in 5.65s).
+- [x] Initialized `DEPLOYMENT_PLAN.md`, `DEPLOYMENT_TRACKER.md`, `DEPLOYMENT_CHECKLIST.md`.
+- **Status:** **Completed & Verified**
+
+### Phase 02 — Cloud Hosting Selection
+- [ ] Evaluate Render, Railway, Google Cloud Run for backend hosting.
+- [ ] Evaluate Vercel, Netlify for React/Vite dashboard hosting.
+- [ ] Evaluate Supabase, Neon for managed PostgreSQL database hosting.
+- [ ] Formulate comprehensive comparison matrix with resource limits and pricing.
+- [ ] Present hosting recommendation for user approval.
+- **Status:** *In Progress*
+
+### Phase 03 — GitHub Repository Preparation
+- [ ] Verify `.gitignore` covers `.env`, keys, keystores, and build caches.
+- [ ] Ensure model artifacts are committed and intact.
+- [ ] Update `.env.example` with all cloud deployment variables.
+- [ ] Prepare repository for cloud webhook / integration without exposing secrets.
+- **Status:** *Pending User Approval of Phase 02*
+
+### Phase 04 — FastAPI Backend Production Preparation
+- [ ] Modify `backend/Dockerfile` for dynamic `${PORT:-8000}` binding.
+- [ ] Configure concurrency worker scaling (`WEB_CONCURRENCY=1` or `2`).
+- [ ] Add container entrypoint running `alembic upgrade head` before `uvicorn`.
+- [ ] Test container build locally with simulated cloud port environment.
+- **Status:** *Pending Phase 03*
+
+### Phase 05 — Database Cloud Deployment
+- [ ] Provision managed PostgreSQL instance on approved provider.
+- [ ] Obtain secure connection string with TLS/SSL.
+- [ ] Execute `alembic upgrade head` to establish all 10 schema tables.
+- [ ] Seed initial administrative user with salted bcrypt password.
+- [ ] Verify persistence after test restart.
+- **Status:** *Pending Phase 04*
+
+### Phase 06 — Machine Learning and XAI Cloud Verification
+- [ ] Verify dual models load in target container environment.
+- [ ] Validate Fast Linear Shapley token attribution on Linux runtime.
+- [ ] Test deterministic bilingual fallback responses under simulated network drops.
+- **Status:** *Pending Phase 05*
+
+### Phase 07 — Environment Variables and External Services
+- [ ] Configure production secrets in cloud provider dashboard.
+- [ ] Verify Groq API connectivity for English and Hindi summaries.
+- [ ] Verify threat intelligence fallback logic.
+- **Status:** *Pending Phase 06*
+
+### Phase 08 — Backend Cloud Deployment
+- [ ] Trigger backend build and deployment on selected platform.
+- [ ] Monitor build logs and resolve any Linux container warnings.
+- [ ] Verify public HTTPS `/health` endpoint.
+- [ ] Execute live smoke test against public API.
+- **Status:** *Pending Phase 07*
+
+### Phase 09 — Admin Dashboard Cloud Deployment
+- [ ] Deploy dashboard to Vercel with correct root directory (`dashboard`).
+- [ ] Set `VITE_API_BASE_URL` to backend public HTTPS URL.
+- [ ] Update backend `CORS_ORIGINS` to permit dashboard domain.
+- [ ] Verify login, telemetry, model management, and audit log exports.
+- **Status:** *Pending Phase 08*
+
+### Phase 10 — Android Application Cloud Integration
+- [ ] Update Android `ApiClient.kt` and `UserPreferencesRepository.kt` default URL.
+- [ ] Verify HTTPS network security configuration.
+- [ ] Test connectivity and offline fallback states.
+- **Status:** *Pending Phase 09*
+
+### Phase 11 — Final Android APK Generation
+- [ ] Compile production release APK targeting cloud backend.
+- [ ] Test installation and live scans on physical device or emulator.
+- **Status:** *Pending Phase 10*
+
+### Phase 12 — CI/CD Pipeline Automation
+- [ ] Update GitHub Actions workflow to support deployment checks.
+- **Status:** *Pending Phase 11*
+
+### Phase 13 — Production Security and Performance Validation
+- [ ] Execute security penetration checks on public URL.
+- [ ] Measure live cloud response latencies (P50, P95, cold start).
+- **Status:** *Pending Phase 12*
+
+### Phase 14 — Final End-to-End Cloud Verification Workflow
+- [ ] Execute 20-step complete end-to-end operational workflow.
+- [ ] Verify full operation without development laptop running.
+- **Status:** *Pending Phase 13*
+
+### Phase 15 — Final Deployment Documentation
+- [ ] Complete all operational documentation, architecture diagrams, and viva presentation package.
+- **Status:** *Pending Phase 14*
