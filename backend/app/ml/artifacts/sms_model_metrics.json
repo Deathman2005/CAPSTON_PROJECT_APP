@@ -1,7 +1,7 @@
 {
-  "version_id": "sms_linear_svc_calibrated_20261128",
+  "version_id": "sms_linear_svc_calibrated_20261129",
   "algorithm": "linear_svc_calibrated",
-  "deployed_at": "2026-11-28T13:16:02.621390+00:00",
+  "deployed_at": "2026-11-29T00:45:51.943076+00:00",
   "metrics": {
     "precision": 0.97,
     "recall": 0.9065,

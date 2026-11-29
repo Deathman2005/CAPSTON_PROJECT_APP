@@ -1,7 +1,7 @@
 {
-  "version_id": "url_logistic_regression_20261128",
+  "version_id": "url_logistic_regression_20261129",
   "algorithm": "logistic_regression",
-  "deployed_at": "2026-11-28T13:16:19.656837+00:00",
+  "deployed_at": "2026-11-29T00:46:08.468634+00:00",
   "metrics": {
     "precision": 1.0,
     "recall": 1.0,
