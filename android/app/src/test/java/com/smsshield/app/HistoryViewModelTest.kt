@@ -180,12 +180,21 @@ class HistoryViewModelTest {
         override fun getScanCountByClassification(classification: String): Flow<Int> =
             records.map { list -> list.count { it.classification.equals(classification, ignoreCase = true) } }
 
+        override suspend fun getScanById(id: String): ScanRecordEntity? =
+            records.value.firstOrNull { it.id == id }
+
         override suspend fun insertScan(scan: ScanRecordEntity) {
             records.value = listOf(scan) + records.value.filter { it.id != scan.id }
         }
 
         override suspend fun deleteScan(id: String) {
             records.value = records.value.filter { it.id != id }
+        }
+
+        override suspend fun deleteScansOlderThan(cutoffTimestampMs: Long): Int {
+            val before = records.value.size
+            records.value = records.value.filter { it.timestamp >= cutoffTimestampMs }
+            return before - records.value.size
         }
 
         override suspend fun clearAllScans() {

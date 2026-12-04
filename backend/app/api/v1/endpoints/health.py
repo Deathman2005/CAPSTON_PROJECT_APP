@@ -1,4 +1,4 @@
-"""Health and diagnostics API endpoints."""
+"""Health, liveness, readiness, and diagnostics API endpoints."""
 
 from datetime import datetime, timezone
 from fastapi import APIRouter, status
@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.database import check_database_health
+from app.ml.service import SmsClassifierService
+from app.ml.url_service import UrlClassifierService
 from app.schemas.health import (
     HealthResponse,
     DatabaseHealth,
@@ -14,6 +16,60 @@ from app.schemas.health import (
 )
 
 router = APIRouter(tags=["health"])
+
+
+@router.get(
+    "/health/live",
+    summary="Lightweight Process Liveness Probe",
+    description="Instant non-blocking liveness probe confirming the FastAPI ASGI worker is awake without triggering database queries.",
+)
+def get_liveness():
+    """Return immediate 200 OK liveness response."""
+    return {
+        "status": "alive",
+        "app_name": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@router.get(
+    "/health/ready",
+    summary="Full Service, Model & Database Readiness Probe",
+    description="Verifies live Neon PostgreSQL ping alongside loaded SMS/URL ML artifacts and Groq XAI configuration.",
+)
+def get_readiness():
+    """Check DB connectivity and ML pipeline artifact readiness."""
+    db_result = check_database_health()
+    sms_service = SmsClassifierService.get_instance()
+    url_service = UrlClassifierService.get_instance()
+
+    db_ok = db_result["status"] == "connected"
+    sms_ok = sms_service.pipeline is not None
+    url_ok = url_service.pipeline is not None
+    ready = db_ok and sms_ok and url_ok
+
+    payload = {
+        "status": "ready" if ready else "degraded",
+        "app_name": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "database": db_result,
+        "models": {
+            "sms_classifier_loaded": sms_ok,
+            "sms_model_version": sms_service.version_id,
+            "url_classifier_loaded": url_ok,
+            "url_model_version": url_service.version_id,
+        },
+        "explanation": {
+            "groq_configured": bool(settings.GROQ_API_KEY and settings.GROQ_API_KEY.strip()),
+            "fallback_mode": "deterministic_bilingual_v1",
+        },
+    }
+    http_status = status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE
+    return JSONResponse(status_code=http_status, content=payload)
 
 
 @router.get(
@@ -56,7 +112,6 @@ def get_providers_health():
     """Verify threat intelligence provider statuses."""
     providers = []
 
-    # Google Safe Browsing
     if settings.GOOGLE_SAFE_BROWSING_API_KEY:
         providers.append(
             ProviderHealthItem(
@@ -76,7 +131,6 @@ def get_providers_health():
             )
         )
 
-    # URLhaus (abuse.ch public API)
     providers.append(
         ProviderHealthItem(
             name="urlhaus",
@@ -86,7 +140,6 @@ def get_providers_health():
         )
     )
 
-    # VirusTotal
     if settings.VIRUSTOTAL_API_KEY:
         providers.append(
             ProviderHealthItem(

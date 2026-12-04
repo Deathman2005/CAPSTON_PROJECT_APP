@@ -7,9 +7,13 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from starlette.testclient import TestClient
 
-# Set testing environment variables before importing app
+# Set testing environment variables before importing app so tests are strictly
+# isolated from production .env secrets, external LLMs, and cloud databases.
 os.environ["ENVIRONMENT"] = "testing"
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["GROQ_API_KEY"] = ""
+os.environ["GOOGLE_SAFE_BROWSING_API_KEY"] = ""
+os.environ["VIRUSTOTAL_API_KEY"] = ""
 
 from app.core.database import get_db
 import app.core.database as db_module

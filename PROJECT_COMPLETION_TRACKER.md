@@ -235,3 +235,14 @@
 - [x] Verify live deployment smoke tests: 6 / 6 gates passing (Health, Auth/RBAC, SMS ML, URL Lexical, QR/UPI Intent, Android APK integrity).
 - [x] Author comprehensive final sign-off report (`FINAL_COMPLETION_AUDIT_REPORT.md`) certifying production and viva defense readiness.
 - **Status:** **100% Completed & Verified (Final Project Sign-Off)**
+
+---
+
+### Phase 15 — Continuous 24/7 Background Protection & Automatic Backend Recovery (`v1.2.0`)
+- [x] Diagnosed root causes of `"AI Backend Unreachable"` banner (Render Free cold-start vs 5s/10s OkHttp timeouts, missing `NetworkCallback` / exponential backoff, stale `10.0.2.2` legacy preference, and blocking sync Groq execution) and test suite sandbox/Groq hangs.
+- [x] Implemented `BackendConnectionManager`, `RetryBackoffPolicy` (8 connectivity states, `5s..300s` jittered backoff, `Retry-After` compliance), and resilient OkHttp timeouts (`15s` connect / `35s` read).
+- [x] Hardened `SMSNotificationListener` (application-scoped dependencies, `requestRebind()`, expanded 9 OEM SMS + 9 payment/banking packages, `OtpDetector.redactSensitiveSecrets`), Room `MIGRATION_1_2` + AES-256-GCM opt-in deferred sync (`BackendRecoveryWorker`), and `MonitoringRecoveryReceiver` (`BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`).
+- [x] Added `/health/live`, `/health/ready`, non-blocking `asyncio.to_thread` Groq execution, and updated `Dockerfile` `HEALTHCHECK`.
+- [x] Upgraded Home screen (`FULL PROTECTION`, `OFFLINE PROTECTION`, `RECONNECTING`, `SERVER WAKING UP`, `PROTECTION DISABLED`), Settings diagnostics & Continuous Protection toggles, and lockscreen-private alerts (`VISIBILITY_PRIVATE`).
+- [x] Verified **194 / 194** backend `pytest` tests (`23.20s`), **76 / 76** Android JVM tests (`63` `:core-domain` + `13` `:app`), compiled **`SMSShield-v1.2.0-release.apk`** (`11,903,198` bytes), and documented physical-device 24h validation protocol in `CONTINUOUS_PROTECTION_AND_RECOVERY_REPORT.md`.
+- **Status:** **Completed & Verified (`v1.2.0` Production APK Ready)**

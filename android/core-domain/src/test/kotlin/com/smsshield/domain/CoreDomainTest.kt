@@ -19,7 +19,7 @@ class CoreDomainTest {
         // NON-NEGOTIABLE RULE: Monitoring must be disabled by default upon initial installation
         assertFalse(prefs.isMonitoringEnabled, "Monitoring must be disabled by default")
         assertFalse(prefs.hasCompletedOnboarding, "Onboarding must be incomplete by default")
-        assertEquals("http://10.0.2.2:8000", prefs.backendUrl)
+        assertEquals("https://capston-project-app.onrender.com", prefs.backendUrl)
         assertEquals(30, prefs.dataRetentionDays)
     }
 

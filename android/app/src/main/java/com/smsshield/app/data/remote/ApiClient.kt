@@ -1,5 +1,7 @@
 package com.smsshield.app.data.remote
 
+import com.smsshield.domain.model.RetryBackoffPolicy
+import com.smsshield.domain.model.UrlValidationResult
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -7,7 +9,8 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 /**
- * Singleton factory creating configured Retrofit instances.
+ * Singleton factory creating resilient Retrofit instances tuned for cloud cold-start recovery.
+ * Never logs raw HTTP message bodies so sensitive SMS text never appears in Logcat.
  */
 object ApiClient {
 
@@ -18,19 +21,26 @@ object ApiClient {
 
     @Synchronized
     fun getApi(baseUrl: String = DEFAULT_BASE_URL): SmsShieldApi {
-        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        val candidate = baseUrl.trim().ifBlank { DEFAULT_BASE_URL }
+        val normalizedUrl = when (val validation = RetryBackoffPolicy.validateBackendUrl(candidate)) {
+            is UrlValidationResult.Valid -> "${validation.normalizedUrl}/"
+            is UrlValidationResult.Invalid -> throw IllegalArgumentException(validation.reason)
+        }
+
         if (cachedApi != null && currentBaseUrl == normalizedUrl) {
             return cachedApi!!
         }
 
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            // Strictly BASIC metadata only — never log HTTP bodies containing message payloads
+            level = HttpLoggingInterceptor.Level.BASIC
         }
 
         val okHttpClient = OkHttpClient.Builder()
-            .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(5, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .addInterceptor(logging)
             .build()
 
@@ -46,4 +56,3 @@ object ApiClient {
         return api
     }
 }
-

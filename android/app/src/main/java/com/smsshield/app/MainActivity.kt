@@ -14,11 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.rememberNavController
-import com.smsshield.app.data.local.AppDatabase
-import com.smsshield.app.data.preferences.UserPreferencesRepository
-import com.smsshield.app.data.repository.ScanRepository
 import com.smsshield.app.ui.navigation.SMSShieldNavGraph
 import com.smsshield.app.ui.theme.SMSShieldTheme
 import com.smsshield.app.ui.theme.ShieldCyan
@@ -36,12 +32,14 @@ class MainActivity : ComponentActivity() {
 
         sharedTextState.value = extractShareIntentText(intent)
 
-        val preferencesRepository = UserPreferencesRepository(applicationContext)
-        val database = AppDatabase.getDatabase(applicationContext)
+        val app = application as SMSShieldApplication
+        val preferencesRepository = app.preferencesRepository
+        val database = app.database
         val scanRecordDao = database.scanRecordDao()
-        val scanRepository = ScanRepository(applicationContext, database, preferencesRepository)
+        val connectionManager = app.connectionManager
+        val scanRepository = app.scanRepository
 
-        // Request POST_NOTIFICATIONS on Android 13+ so scan notifications are delivered
+        // Request POST_NOTIFICATIONS on Android 13+ so security alerts are delivered
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
@@ -49,9 +47,19 @@ class MainActivity : ComponentActivity() {
         }
 
         val onboardingViewModel = OnboardingViewModel(preferencesRepository)
-        val homeViewModel = HomeViewModel(preferencesRepository, scanRecordDao, scanRepository)
+        val homeViewModel = HomeViewModel(
+            preferencesRepository = preferencesRepository,
+            scanRecordDao = scanRecordDao,
+            scanRepository = scanRepository,
+            connectionManager = connectionManager
+        )
         val scannerViewModel = ScannerViewModel(scanRepository, applicationContext)
-        val settingsViewModel = SettingsViewModel(preferencesRepository, scanRecordDao)
+        val settingsViewModel = SettingsViewModel(
+            preferencesRepository = preferencesRepository,
+            scanRecordDao = scanRecordDao,
+            connectionManager = connectionManager,
+            database = database
+        )
         val historyViewModel = com.smsshield.app.ui.viewmodel.HistoryViewModel(scanRecordDao)
 
         setContent {
@@ -63,7 +71,6 @@ class MainActivity : ComponentActivity() {
                     val userPreferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = null)
 
                     if (userPreferences == null) {
-                        // Splash loading while DataStore preferences load
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = ShieldCyan)
                         }

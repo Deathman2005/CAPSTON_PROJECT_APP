@@ -15,15 +15,21 @@ data class SmsAppInfo(
  *
  * NON-NEGOTIABLE SAFETY CONSTRAINT:
  * Only notifications originating from verified SMS applications in this registry
- * will ever be parsed. Notifications from third-party social messengers (WhatsApp,
- * Telegram, Signal), email clients (Gmail, Outlook), or banking apps are strictly
- * rejected at the listener boundary.
+ * (plus user-authorized apps in [SupportedPaymentApps]) are ever parsed. Notifications
+ * from third-party social messengers (WhatsApp, Telegram, Signal) or email clients
+ * are strictly rejected at the listener boundary.
  */
 object SupportedSmsApps {
 
     const val PACKAGE_GOOGLE_MESSAGES = "com.google.android.apps.messaging"
     const val PACKAGE_SAMSUNG_MESSAGES = "com.samsung.android.messaging"
     const val PACKAGE_XIAOMI_MESSAGES = "com.android.mms"
+    const val PACKAGE_AOSP_MESSAGING = "com.android.messaging"
+    const val PACKAGE_ONEPLUS_MESSAGES = "com.oneplus.mms"
+    const val PACKAGE_OPPO_MESSAGES = "com.coloros.mms"
+    const val PACKAGE_OPLUS_MESSAGES = "com.oplus.mms"
+    const val PACKAGE_VIVO_MESSAGES = "com.vivo.message"
+    const val PACKAGE_MOTOROLA_MESSAGES = "com.motorola.messaging"
 
     private val APPROVED_APPS = listOf(
         SmsAppInfo(
@@ -40,10 +46,40 @@ object SupportedSmsApps {
             packageName = PACKAGE_XIAOMI_MESSAGES,
             displayName = "Xiaomi / System Messages",
             vendor = "Xiaomi / AOSP"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_AOSP_MESSAGING,
+            displayName = "AOSP / Stock Messaging",
+            vendor = "Android Open Source Project"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_ONEPLUS_MESSAGES,
+            displayName = "OnePlus Messages",
+            vendor = "OnePlus"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_OPPO_MESSAGES,
+            displayName = "Oppo / Realme Messages",
+            vendor = "Oppo / ColorOS"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_OPLUS_MESSAGES,
+            displayName = "Oplus / Realme Messages",
+            vendor = "Oplus"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_VIVO_MESSAGES,
+            displayName = "Vivo Messages",
+            vendor = "Vivo Mobile"
+        ),
+        SmsAppInfo(
+            packageName = PACKAGE_MOTOROLA_MESSAGES,
+            displayName = "Motorola Messages",
+            vendor = "Motorola Mobility"
         )
     )
 
-    private val APPROVED_PACKAGE_SET = APPROVED_APPS.map { it.packageName }.toSet()
+    private val APPROVED_PACKAGE_SET = APPROVED_APPS.map { it.packageName.lowercase() }.toSet()
 
     /**
      * Checks whether the specified package name belongs to a verified, supported SMS application.
@@ -66,4 +102,3 @@ object SupportedSmsApps {
      */
     fun getAllSupported(): List<SmsAppInfo> = APPROVED_APPS
 }
-

@@ -1,11 +1,9 @@
 package com.smsshield.domain.alert
 
-/**
- * Alert decision engine for evaluating when security warning notifications must be displayed.
- */
-
-import com.smsshield.domain.model.SecurityClassification
+import com.smsshield.domain.filter.OtpDetector
+import com.smsshield.domain.model.AnalysisSource
 import com.smsshield.domain.model.ScanItem
+import com.smsshield.domain.model.SecurityClassification
 
 enum class AlertPriority {
     HIGH,
@@ -20,52 +18,63 @@ data class AlertNotificationPayload(
     val body: String,
     val riskScore: Double?,
     val scanId: String,
-    val recommendation: String
+    val recommendation: String,
+    val detectionSourceLabel: String = "Local Offline"
 )
 
 object AlertDecisionEngine {
 
     /**
      * Determines whether an incoming scan result warrants an intrusive user notification.
-     * Enforces privacy by ensuring raw message content and verification codes are never
-     * exposed in the notification banner.
+     * Enforces privacy by ensuring raw financial content and verification codes are never
+     * exposed on the lock screen or notification banner.
      */
     fun evaluate(scan: ScanItem): AlertNotificationPayload {
+        val sourceLabel = when (scan.analysisSource) {
+            AnalysisSource.CLOUD_AI -> "Cloud AI"
+            AnalysisSource.CLOUD_PENDING -> "Local Offline (Cloud Sync Pending)"
+            AnalysisSource.LOCAL_OFFLINE -> "Local Offline"
+        }
+
         return when (scan.classification) {
             SecurityClassification.MALICIOUS -> {
-                val scoreDisplay = scan.riskScore?.let { "[Risk ${it.toInt()}/100] " } ?: ""
+                val scoreDisplay = scan.riskScore?.let { "Risk ${it.toInt()}/100 • $sourceLabel: " } ?: "$sourceLabel: "
                 val customTitle = scan.explanation?.summary_title?.takeIf { it.isNotBlank() }?.let { "⚠️ Dangerous Scam: $it" }
                     ?: "⚠️ Dangerous Scam Detected"
-                val reason = scan.explanation?.why_flagged?.takeIf { it.isNotBlank() }
+                val rawReason = scan.explanation?.why_flagged?.takeIf { it.isNotBlank() }
                     ?: scan.detectionReasons.firstOrNull()?.takeIf { it.isNotBlank() }
-                    ?: "Fraudulent SMS detected. Do not click links or provide credentials."
+                    ?: "High-risk phishing or payment fraud indicators detected. Do not click links or enter your PIN."
+                val safeReason = OtpDetector.redactSensitiveSecrets(rawReason)
 
                 AlertNotificationPayload(
                     shouldAlert = true,
                     priority = AlertPriority.HIGH,
                     title = customTitle,
-                    body = "${scoreDisplay}${reason}",
+                    body = "$scoreDisplay$safeReason",
                     riskScore = scan.riskScore,
                     scanId = scan.id,
-                    recommendation = scan.recommendation
+                    recommendation = scan.recommendation,
+                    detectionSourceLabel = sourceLabel
                 )
             }
             SecurityClassification.SUSPICIOUS -> {
-                val scoreDisplay = scan.riskScore?.let { "[Risk ${it.toInt()}/100] " } ?: ""
+                val scoreDisplay = scan.riskScore?.let { "Risk ${it.toInt()}/100 • $sourceLabel: " } ?: "$sourceLabel: "
                 val customTitle = scan.explanation?.summary_title?.takeIf { it.isNotBlank() }?.let { "⚡ Suspicious Message: $it" }
                     ?: "⚡ Suspicious Message Alert"
-                val reason = scan.explanation?.why_flagged?.takeIf { it.isNotBlank() }
+                val rawReason = scan.explanation?.why_flagged?.takeIf { it.isNotBlank() }
                     ?: scan.detectionReasons.firstOrNull()?.takeIf { it.isNotBlank() }
-                    ?: "Message exhibits risk indicators. Exercise caution before proceeding."
+                    ?: "Message exhibits suspicious indicators. Verify independently before acting."
+                val safeReason = OtpDetector.redactSensitiveSecrets(rawReason)
 
                 AlertNotificationPayload(
                     shouldAlert = true,
                     priority = AlertPriority.DEFAULT,
                     title = customTitle,
-                    body = "${scoreDisplay}${reason}",
+                    body = "$scoreDisplay$safeReason",
                     riskScore = scan.riskScore,
                     scanId = scan.id,
-                    recommendation = scan.recommendation
+                    recommendation = scan.recommendation,
+                    detectionSourceLabel = sourceLabel
                 )
             }
             SecurityClassification.SAFE, SecurityClassification.UNKNOWN -> {
@@ -76,7 +85,8 @@ object AlertDecisionEngine {
                     body = "",
                     riskScore = scan.riskScore,
                     scanId = scan.id,
-                    recommendation = scan.recommendation
+                    recommendation = scan.recommendation,
+                    detectionSourceLabel = sourceLabel
                 )
             }
         }

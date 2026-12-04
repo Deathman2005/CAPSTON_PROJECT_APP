@@ -2,7 +2,6 @@ package com.smsshield.app.ui.screens.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,11 +22,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.smsshield.app.data.preferences.UserPreferencesRepository
 import com.smsshield.app.data.remote.ApiClient
-import com.smsshield.app.service.SMSNotificationListener
-import com.smsshield.app.util.PermissionUtils
 import com.smsshield.app.ui.theme.*
 import com.smsshield.app.ui.viewmodel.SettingsViewModel
+import com.smsshield.app.util.PermissionUtils
+import com.smsshield.domain.registry.SupportedSmsApps
 import kotlinx.coroutines.launch
 
 @Composable
@@ -48,6 +48,19 @@ fun SettingsScreen(
     var isTestingConnection by remember { mutableStateOf(false) }
     var connectionResult by remember { mutableStateOf<String?>(null) }
     var isConnectionSuccess by remember { mutableStateOf<Boolean?>(null) }
+
+    var isSystemAccessGranted by remember { mutableStateOf(PermissionUtils.isNotificationListenerEnabled(context)) }
+    var arePostNotificationsGranted by remember { mutableStateOf(PermissionUtils.arePostNotificationsGranted(context)) }
+    var isBatteryUnrestricted by remember { mutableStateOf(PermissionUtils.isIgnoringBatteryOptimizations(context)) }
+    var isBackgroundRestricted by remember { mutableStateOf(PermissionUtils.isBackgroundRestricted(context)) }
+
+    LifecycleResumeEffect(Unit) {
+        isSystemAccessGranted = PermissionUtils.isNotificationListenerEnabled(context)
+        arePostNotificationsGranted = PermissionUtils.arePostNotificationsGranted(context)
+        isBatteryUnrestricted = PermissionUtils.isIgnoringBatteryOptimizations(context)
+        isBackgroundRestricted = PermissionUtils.isBackgroundRestricted(context)
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(preferences.backendUrl) {
         backendUrlInput = preferences.backendUrl
@@ -75,7 +88,7 @@ fun SettingsScreen(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Settings & Privacy",
+                text = "Settings & Continuous Protection",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -84,8 +97,8 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Monitoring Toggle Section
-        Text("NOTIFICATION MONITORING", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
+        // Continuous Protection Section
+        Text("CONTINUOUS PROTECTION", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
         Spacer(modifier = Modifier.height(8.dp))
 
         Card(
@@ -94,132 +107,74 @@ fun SettingsScreen(
             shape = RoundedCornerShape(12.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, ShieldBorder)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Real-Time Notification Guard",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "Analyze SMS notifications automatically as they arrive from approved apps.",
-                            fontSize = 11.sp,
-                            color = Color.Gray,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SettingToggleRow(
+                    title = "Automatic Message Monitoring",
+                    subtitle = "Analyze incoming notifications automatically in the background from enabled apps.",
+                    checked = preferences.isMonitoringEnabled,
+                    onCheckedChange = { viewModel.toggleMonitoring(it) }
+                )
 
-                    Switch(
-                        checked = preferences.isMonitoringEnabled,
-                        onCheckedChange = { viewModel.toggleMonitoring(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.Black,
-                            checkedTrackColor = ShieldCyan,
-                            uncheckedThumbColor = Color.Gray,
-                            uncheckedTrackColor = ShieldBorder
-                        )
-                    )
-                }
+                HorizontalDivider(color = ShieldBorder)
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = ShieldBorder)
+                SettingToggleRow(
+                    title = "Automatic Backend Reconnection",
+                    subtitle = "Use network callbacks & bounded exponential backoff to recover Cloud AI automatically.",
+                    checked = preferences.autoReconnectEnabled,
+                    onCheckedChange = { viewModel.toggleAutoReconnect(it) }
+                )
 
-                var isSystemAccessGranted by remember { mutableStateOf(PermissionUtils.isNotificationListenerEnabled(context)) }
-                LifecycleResumeEffect(Unit) {
-                    isSystemAccessGranted = PermissionUtils.isNotificationListenerEnabled(context)
-                    onPauseOrDispose { }
-                }
+                HorizontalDivider(color = ShieldBorder)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Android System Access",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White
-                        )
-                        Text(
-                            text = if (isSystemAccessGranted) "Granted & Active" else "Not granted in Android Settings",
-                            fontSize = 11.sp,
-                            color = if (isSystemAccessGranted) ShieldSafe else ShieldWarning
-                        )
-                    }
+                SettingToggleRow(
+                    title = "Offline Heuristic Protection",
+                    subtitle = "Activate local 13-pattern fraud detection immediately whenever cloud backend is unreachable.",
+                    checked = preferences.offlineFallbackEnabled,
+                    onCheckedChange = { viewModel.toggleOfflineFallback(it) }
+                )
 
-                    if (!isSystemAccessGranted) {
-                        TextButton(
-                            onClick = {
-                                try {
-                                    context.startActivity(PermissionUtils.createNotificationListenerSettingsIntent())
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, "Could not open Settings", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        ) {
-                            Text("Grant Access", color = ShieldCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    } else {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldSafe, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
+                HorizontalDivider(color = ShieldBorder)
 
-        Spacer(modifier = Modifier.height(14.dp))
+                SettingToggleRow(
+                    title = "SMS Application Monitoring",
+                    subtitle = "Inspect incoming SMS notifications from Google, Samsung, Xiaomi, OnePlus, Oppo, Vivo & AOSP Messages.",
+                    checked = preferences.smsMonitoringEnabled,
+                    onCheckedChange = { viewModel.toggleSmsMonitoring(it) }
+                )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = ShieldCardBg),
-            shape = RoundedCornerShape(12.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, ShieldBorder)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "UPI Payment App Guard",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "Monitor push notifications from Google Pay, PhonePe, and Paytm to alert on deceptive collect requests.",
-                            fontSize = 11.sp,
-                            color = Color.Gray,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
+                HorizontalDivider(color = ShieldBorder)
 
-                    Switch(
-                        checked = preferences.isPaymentAppMonitoringEnabled,
-                        onCheckedChange = { viewModel.togglePaymentAppMonitoring(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.Black,
-                            checkedTrackColor = ShieldCyan,
-                            uncheckedThumbColor = Color.Gray,
-                            uncheckedTrackColor = ShieldBorder
-                        )
-                    )
-                }
+                SettingToggleRow(
+                    title = "UPI & Banking App Guard",
+                    subtitle = "Monitor push alerts from Google Pay, PhonePe, Paytm, BHIM, CRED, and supported banking apps.",
+                    checked = preferences.isPaymentAppMonitoringEnabled,
+                    onCheckedChange = { viewModel.togglePaymentAppMonitoring(it) }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
+
+                SettingToggleRow(
+                    title = "Real-Time Security Alerts",
+                    subtitle = "Raise high-priority security alerts when suspicious or malicious notifications are detected.",
+                    checked = preferences.securityAlertsEnabled,
+                    onCheckedChange = { viewModel.toggleSecurityAlerts(it) }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
+
+                SettingToggleRow(
+                    title = "Deferred Cloud Analysis (Opt-In)",
+                    subtitle = "Temporarily queue OTP-redacted AES-256 encrypted scans (max 24h, max 25 items) for cloud verification upon recovery.",
+                    checked = preferences.deferredCloudAnalysisEnabled,
+                    onCheckedChange = { viewModel.toggleDeferredCloudAnalysis(it) }
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Device Optimization & Background Reliability (Crucial for Xiaomi / HyperOS / MIUI)
-        Text("DEVICE RELIABILITY & AUTO-TRIGGER", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
+        // Background Protection & Battery Diagnostics
+        Text("BACKGROUND PROTECTION STATUS & BATTERY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ShieldCyan)
         Spacer(modifier = Modifier.height(8.dp))
 
         Card(
@@ -229,67 +184,75 @@ fun SettingsScreen(
             border = androidx.compose.foundation.BorderStroke(1.dp, ShieldBorder)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.BatteryChargingFull,
-                        contentDescription = null,
-                        tint = ShieldCyan,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (PermissionUtils.isXiaomiDevice()) "Xiaomi / HyperOS / MIUI Guard" else "Background Protection Guard",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-                }
+                // Notification Access
+                DiagnosticActionRow(
+                    title = "Notification Listener Access",
+                    statusText = if (isSystemAccessGranted) "Granted & Active" else "Revoked — Monitoring Interrupted",
+                    isHealthy = isSystemAccessGranted,
+                    actionLabel = "Manage",
+                    onAction = {
+                        try {
+                            context.startActivity(PermissionUtils.createNotificationListenerSettingsIntent())
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Could not open Notification Access settings", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
+
+                // Alert Delivery Permission
+                DiagnosticActionRow(
+                    title = "Alert Notification Delivery",
+                    statusText = if (arePostNotificationsGranted) "Allowed" else "Blocked in Android Settings",
+                    isHealthy = arePostNotificationsGranted,
+                    actionLabel = "Fix",
+                    onAction = { PermissionUtils.openAppDetailsSettings(context) }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
+
+                // Battery Optimization
+                DiagnosticActionRow(
+                    title = "Battery Optimization",
+                    statusText = if (isBatteryUnrestricted) "Unrestricted (Exempt)" else "Optimized (May Delay Recovery)",
+                    isHealthy = isBatteryUnrestricted,
+                    actionLabel = "Exempt",
+                    onAction = { PermissionUtils.requestIgnoreBatteryOptimizations(context) }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
+
+                // Background Activity Restriction
+                DiagnosticActionRow(
+                    title = "Background Activity Allowance",
+                    statusText = if (!isBackgroundRestricted) "Unrestricted" else "Restricted by OS",
+                    isHealthy = !isBackgroundRestricted,
+                    actionLabel = "App Info",
+                    onAction = { PermissionUtils.openAppDetailsSettings(context) }
+                )
+
+                HorizontalDivider(color = ShieldBorder)
 
                 Text(
-                    text = "Aggressive OEM battery managers frequently terminate background notification listeners. To ensure 24/7 real-time fraud detection, verify these two settings:",
+                    text = PermissionUtils.getManufacturerGuidance(),
                     fontSize = 11.sp,
                     color = Color.LightGray,
                     lineHeight = 16.sp
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("1. Autostart Permission", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                        Text("Allows SMS Shield to restart after reboot", fontSize = 10.sp, color = Color.Gray)
-                    }
-                    TextButton(
+                if (PermissionUtils.isXiaomiDevice()) {
+                    OutlinedButton(
                         onClick = {
-                            val opened = PermissionUtils.openXiaomiAutostart(context)
-                            if (!opened) {
-                                PermissionUtils.requestIgnoreBatteryOptimizations(context)
+                            if (!PermissionUtils.openXiaomiAutostart(context)) {
+                                PermissionUtils.openAppDetailsSettings(context)
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ShieldCyan)
                     ) {
-                        Text("Configure", color = ShieldCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                HorizontalDivider(color = ShieldBorder)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("2. Battery Saver: No Restrictions", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                        Text("Prevents OS from killing the real-time guard", fontSize = 10.sp, color = Color.Gray)
-                    }
-                    TextButton(
-                        onClick = {
-                            PermissionUtils.requestIgnoreBatteryOptimizations(context)
-                        }
-                    ) {
-                        Text("Exempt", color = ShieldCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Open Xiaomi / HyperOS Autostart Settings", color = ShieldCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -307,25 +270,20 @@ fun SettingsScreen(
             shape = RoundedCornerShape(12.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, ShieldBorder)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "SMS Shield strictly monitors notifications only from these verified packages:",
+                    text = "Only notifications exposed through these verified SMS packages (and enabled payment apps) are inspected:",
                     fontSize = 11.sp,
                     color = Color.LightGray
                 )
 
-                SMSNotificationListener.SUPPORTED_SMS_PACKAGES.forEach { pkg ->
+                SupportedSmsApps.getAllSupported().forEach { appInfo ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldSafe, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldSafe, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            val name = when {
-                                pkg.contains("google") -> "Google Messages"
-                                pkg.contains("samsung") -> "Samsung Messages"
-                                else -> "Xiaomi / System Messages"
-                            }
-                            Text(name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White)
-                            Text(pkg, fontSize = 10.sp, color = Color.Gray)
+                            Text(appInfo.displayName, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                            Text(appInfo.packageName, fontSize = 10.sp, color = Color.Gray)
                         }
                     }
                 }
@@ -346,13 +304,13 @@ fun SettingsScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Backend Service Endpoint",
+                    text = "Production Cloud Service Endpoint",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White
                 )
                 Text(
-                    text = "For Android Emulator use http://10.0.2.2:8000. For physical phones use your local LAN IP.",
+                    text = "Default Production Cloud: ${UserPreferencesRepository.DEFAULT_BACKEND_URL}",
                     fontSize = 11.sp,
                     color = Color.Gray
                 )
@@ -375,7 +333,6 @@ fun SettingsScreen(
                     singleLine = true
                 )
 
-                // Connection test result banner
                 if (connectionResult != null) {
                     val isSuccess = isConnectionSuccess == true
                     Surface(
@@ -408,55 +365,68 @@ fun SettingsScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
+                    TextButton(
                         onClick = {
-                            scope.launch {
-                                isTestingConnection = true
-                                connectionResult = null
-                                try {
-                                    val api = ApiClient.getApi(backendUrlInput)
-                                    val health = api.getHealth()
-                                    if (health.isNotEmpty() && (health["status"] == "healthy" || health.containsKey("app_name") || health.containsKey("version"))) {
-                                        isConnectionSuccess = true
-                                        connectionResult = "Connected: Backend Service Healthy"
-                                    } else {
-                                        isConnectionSuccess = false
-                                        connectionResult = "Connected: Response incomplete"
-                                    }
-                                } catch (e: Exception) {
-                                    isConnectionSuccess = false
-                                    connectionResult = "Failed: ${e.message ?: "Connection refused"}"
-                                } finally {
-                                    isTestingConnection = false
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .semantics { contentDescription = "Test connection to AI backend" },
-                        shape = RoundedCornerShape(8.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, ShieldCyan)
-                    ) {
-                        if (isTestingConnection) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = ShieldCyan, strokeWidth = 2.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
+                            backendUrlInput = UserPreferencesRepository.DEFAULT_BACKEND_URL
+                            viewModel.resetBackendUrlToDefault()
+                            Toast.makeText(context, "Reset to production cloud URL", Toast.LENGTH_SHORT).show()
                         }
-                        Text("Test Connection", color = ShieldCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    ) {
+                        Text("Reset Cloud", color = Color.LightGray, fontSize = 11.sp)
                     }
 
-                    Button(
-                        onClick = {
-                            viewModel.updateBackendUrl(backendUrlInput)
-                            Toast.makeText(context, "Backend URL updated", Toast.LENGTH_SHORT).show()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = ShieldCyan),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.semantics { contentDescription = "Save Backend URL" }
-                    ) {
-                        Text("Save URL", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    isTestingConnection = true
+                                    connectionResult = null
+                                    try {
+                                        val api = ApiClient.getApi(backendUrlInput)
+                                        val resp = api.probeHealth()
+                                        val body = resp.body()
+                                        if (resp.isSuccessful && body != null && (body["status"] == "healthy" || body.containsKey("app_name"))) {
+                                            isConnectionSuccess = true
+                                            connectionResult = "Connected: Backend Service Healthy (HTTP ${resp.code()})"
+                                        } else {
+                                            isConnectionSuccess = false
+                                            connectionResult = "HTTP ${resp.code()}: Server responded but not ready"
+                                        }
+                                    } catch (e: Exception) {
+                                        isConnectionSuccess = false
+                                        connectionResult = "Failed: ${e.message ?: "Connection failed"}"
+                                    } finally {
+                                        isTestingConnection = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .semantics { contentDescription = "Test connection to AI backend" },
+                            shape = RoundedCornerShape(8.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ShieldCyan)
+                        ) {
+                            if (isTestingConnection) {
+                                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = ShieldCyan, strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Text("Test", color = ShieldCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = {
+                                viewModel.updateBackendUrl(backendUrlInput)
+                                Toast.makeText(context, "Backend URL updated & re-probing", Toast.LENGTH_SHORT).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = ShieldCyan),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.semantics { contentDescription = "Save Backend URL" }
+                        ) {
+                            Text("Save", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -529,19 +499,18 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("SMS Shield for Android v0.1.0", fontSize = 11.sp, color = Color.Gray)
-            Text("Phase 1 Android Application Foundation", fontSize = 10.sp, color = Color.DarkGray)
+            Text("SMS Shield for Android v1.2.0", fontSize = 11.sp, color = Color.Gray)
+            Text("Continuous Background Protection & Cloud Recovery", fontSize = 10.sp, color = Color.DarkGray)
         }
 
         Spacer(modifier = Modifier.height(36.dp))
     }
 
-    // Delete Confirmation Dialog
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete All Scan History?", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text("This will permanently remove all local scan audit records. Raw messages are never retained.", color = Color.LightGray, fontSize = 13.sp) },
+            text = { Text("This will permanently remove all local scan audit records and any queued items. Raw messages are never retained.", color = Color.LightGray, fontSize = 13.sp) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -564,7 +533,6 @@ fun SettingsScreen(
         )
     }
 
-    // Privacy Policy Dialog
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
@@ -576,10 +544,10 @@ fun SettingsScreen(
                         .padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("1. Zero Raw SMS Storage: We do not store or transmit raw message content. Only risk classifications and URL reputation metadata are logged.", fontSize = 12.sp, color = Color.LightGray)
-                    Text("2. No Inbox Permissions: SMS Shield never requests READ_SMS or RECEIVE_SMS permissions.", fontSize = 12.sp, color = Color.LightGray)
-                    Text("3. Opt-in Notification Access: Monitoring is off by default and inspects only supported SMS applications (Google Messages & Samsung Messages).", fontSize = 12.sp, color = Color.LightGray)
-                    Text("4. Local Processing: OTPs, PINs, and credentials are scrubbed locally before analysis.", fontSize = 12.sp, color = Color.LightGray)
+                    Text("1. Zero Raw SMS Storage: We do not store raw message text in history or cloud databases. Only cryptographic SHA-256 hashes, risk scores, and detection indicators are retained.", fontSize = 12.sp, color = Color.LightGray)
+                    Text("2. No Inbox Permissions: SMS Shield never requests READ_SMS, RECEIVE_SMS, or contacts permissions.", fontSize = 12.sp, color = Color.LightGray)
+                    Text("3. Notification Boundary: Monitoring only inspects notifications explicitly exposed by Android from user-authorized SMS and payment apps.", fontSize = 12.sp, color = Color.LightGray)
+                    Text("4. Secret Scrubbing & Optional Deferred Queue: OTPs/PINs are scrubbed locally before cloud inspection. If Deferred Analysis is enabled, payloads are AES-256-GCM Keystore encrypted and expire after 24 hours.", fontSize = 12.sp, color = Color.LightGray)
                 }
             },
             confirmButton = {
@@ -592,7 +560,6 @@ fun SettingsScreen(
         )
     }
 
-    // Data Retention Selection Dialog
     if (showRetentionDialog) {
         val retentionOptions = listOf(7, 15, 30, 90, 365)
         AlertDialog(
@@ -651,3 +618,62 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun SettingToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(text = subtitle, fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(top = 2.dp))
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.Black,
+                checkedTrackColor = ShieldCyan,
+                uncheckedThumbColor = Color.Gray,
+                uncheckedTrackColor = ShieldBorder
+            )
+        )
+    }
+}
+
+@Composable
+private fun DiagnosticActionRow(
+    title: String,
+    statusText: String,
+    isHealthy: Boolean,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
+            Text(
+                text = statusText,
+                fontSize = 10.sp,
+                color = if (isHealthy) ShieldSafe else ShieldWarning
+            )
+        }
+        if (isHealthy) {
+            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldSafe, modifier = Modifier.size(18.dp))
+        } else {
+            TextButton(onClick = onAction) {
+                Text(actionLabel, color = ShieldCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}

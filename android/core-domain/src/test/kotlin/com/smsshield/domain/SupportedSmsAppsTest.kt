@@ -14,6 +14,9 @@ class SupportedSmsAppsTest {
     fun testApprovedPackagesAreAccepted() {
         assertTrue(SupportedSmsApps.isSupported("com.google.android.apps.messaging"))
         assertTrue(SupportedSmsApps.isSupported("com.samsung.android.messaging"))
+        assertTrue(SupportedSmsApps.isSupported("com.android.mms"))
+        assertTrue(SupportedSmsApps.isSupported("com.oneplus.mms"))
+        assertTrue(SupportedSmsApps.isSupported("com.coloros.mms"))
 
         // Case-insensitivity and whitespace handling
         assertTrue(SupportedSmsApps.isSupported("  COM.GOOGLE.ANDROID.APPS.MESSAGING  "))
@@ -56,7 +59,7 @@ class SupportedSmsAppsTest {
         assertNull(nullInfo)
 
         val allApps = SupportedSmsApps.getAllSupported()
-        assertEquals(3, allApps.size)
+        assertEquals(9, allApps.size)
     }
 }
 

@@ -6,8 +6,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Notification permission for Android 13+ alerting -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Battery optimization exemption for background monitoring -->
+    <!-- Battery optimization exemption prompt for background monitoring reliability -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Restore listener rebind & recovery schedules after device reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Camera permission for live UPI QR Code Scanning -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -46,7 +48,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Portrait-Locked Camera QR Scanner Activity (Compact 2x2 cm to standard square box) -->
+        <!-- Portrait-Locked Camera QR Scanner Activity -->
         <activity
             android:name=".ui.scanner.PortraitCaptureActivity"
             android:screenOrientation="portrait"
@@ -64,6 +66,20 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Boot and Package Replacement Recovery Receiver -->
+        <receiver
+            android:name=".service.MonitoringRecoveryReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-05
+
+### Continuous 24/7 Background Protection & Automatic Backend Recovery
+
+#### Fixed (Root Causes Resolved)
+- **Android OkHttp Cold-Start Timeout Mismatch (`ApiClient.kt`):** Increased connect/write timeouts from `5s` to `15s` and read timeout from `10s` to `35s` with `retryOnConnectionFailure(true)` so Render Free-tier cold starts no longer trigger false `SocketTimeoutException` banners. Also restricted `HttpLoggingInterceptor` to `Level.BASIC` so raw SMS bodies are never logged to Logcat.
+- **One-Shot UI Health Probe & State Desync (`HomeViewModel.kt`, `ScanRepository.kt`):** Replaced manual UI-only health polling with centralized `BackendConnectionManager` (`StateFlow<BackendConnectionSnapshot>`), eliminating stale `"AI Backend Unreachable"` banners whenever background scans or network transitions restore connectivity.
+- **Stale Localhost Override Migration (`UserPreferences.kt`, `UserPreferencesRepository.kt`):** Updated default URL in `core-domain` `UserPreferences` from `http://10.0.2.2:8000` to `https://capston-project-app.onrender.com` and added automatic one-time migration (`KEY_CLOUD_URL_MIGRATED_V1`) for previously installed builds.
+- **Backend Test Suite External API Leakage (`backend/tests/conftest.py`):** Cleared `GROQ_API_KEY`, `GOOGLE_SAFE_BROWSING_API_KEY`, and `VIRUSTOTAL_API_KEY` before app import in test mode so tests do not hit live external APIs during unit testing (reducing `pytest` duration from >90s timeout to `23.20s` across 194 tests).
+
+#### Added
+- **Centralized `BackendConnectionManager` & `RetryBackoffPolicy`:** Supports 8 connection states (`CONNECTED`, `CONNECTING`, `RECONNECTING`, `SERVER_WAKING_UP`, `OFFLINE`, `SERVER_UNAVAILABLE`, `RATE_LIMITED`, `CONFIGURATION_ERROR`), `ConnectivityManager.NetworkCallback` Wi-Fi/cellular recovery, `Retry-After` handling, bounded exponential backoff (`5s -> 10s -> 20s -> 40s -> 80s -> 160s -> 300s` + jitter), and single-loop mutex locking.
+- **Background Recovery Infrastructure (`BackendRecoveryWorker.kt`, `MonitoringRecoveryReceiver.kt`, `AndroidManifest.xml`):** Network-constrained WorkManager recovery + data retention cleanup, `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED` recovery receiver, and `NotificationListenerService.requestRebind()` on disconnect/boot.
+- **Expanded App Support & Privacy Controls:** Expanded `SupportedSmsApps` to 9 SMS packages (Google, Samsung, Xiaomi, AOSP, OnePlus, Oppo/ColorOS, Oplus, Vivo, Motorola), expanded `SupportedPaymentApps` to 9 payment/banking apps, added `OtpDetector.redactSensitiveSecrets()`, added `AndroidKeyStore` AES-256-GCM encrypted opt-in deferred verification queue (`DeferredPayloadCipher` + Room `MIGRATION_1_2`), and lockscreen-private alert channels (`VISIBILITY_PRIVATE`).
+- **Home Status & Continuous Protection UI:** Added 5-state protection banner (`FULL PROTECTION`, `OFFLINE PROTECTION`, `RECONNECTING`, `SERVER WAKING UP`, `PROTECTION DISABLED`), live protection diagnostics card, scan source badges (`CLOUD AI`, `OFFLINE LOCAL`, `CLOUD PENDING`), functional continuous-protection toggles, battery optimization diagnostics, and manufacturer guidance.
+- **Backend Cloud Liveness & Async Hardening:** Added `/health/live` (zero-DB instant liveness) and `/health/ready` (DB + SMS/URL ML + Groq readiness), set `Groq(..., max_retries=0)`, and wrapped Groq explanation synthesis in `asyncio.to_thread` in `scan_message.py` and `qr_decoder.py`.
+- **Release APK:** Built and verified **`SMSShield-v1.2.0-release.apk`** (`versionCode = 3`, `versionName = "1.2.0"`).
+
+---
+
 ## [1.1.0] - 2026-11-29
 
 ### Phase 14: Final Project Completion Audit

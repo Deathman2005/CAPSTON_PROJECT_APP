@@ -2,6 +2,7 @@ package com.smsshield.app.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.smsshield.domain.model.AnalysisSource
 import com.smsshield.domain.model.ScanItem
 import com.smsshield.domain.model.SecurityClassification
 import java.util.UUID
@@ -11,7 +12,7 @@ import java.util.UUID
  *
  * NON-NEGOTIABLE PRIVACY ENFORCEMENT:
  * Full message text is NEVER stored in this database.
- * Only classification, calculated risk score, URL count, and rule triggers are retained.
+ * Only classification, calculated risk score, URL count, analysis source, and rule triggers are retained.
  */
 @Entity(tableName = "scan_records")
 data class ScanRecordEntity(
@@ -25,13 +26,21 @@ data class ScanRecordEntity(
     val extractedUrlsString: String,
     val detectionReasonsString: String,
     val recommendation: String,
-    val sourceCategory: String
+    val sourceCategory: String,
+    val analysisSource: String = AnalysisSource.LOCAL_OFFLINE.name,
+    val isVerifiedByCloud: Boolean = false
 ) {
     fun toDomain(): ScanItem {
         val classEnum = try {
             SecurityClassification.valueOf(classification)
         } catch (e: Exception) {
             SecurityClassification.UNKNOWN
+        }
+
+        val sourceEnum = try {
+            AnalysisSource.valueOf(analysisSource)
+        } catch (e: Exception) {
+            AnalysisSource.LOCAL_OFFLINE
         }
 
         val urls = if (extractedUrlsString.isBlank()) emptyList() else extractedUrlsString.split("||")
@@ -47,7 +56,9 @@ data class ScanRecordEntity(
             extractedUrls = urls,
             detectionReasons = reasons,
             recommendation = recommendation,
-            sourceCategory = sourceCategory
+            sourceCategory = sourceCategory,
+            analysisSource = sourceEnum,
+            isVerifiedByCloud = isVerifiedByCloud
         )
     }
 
@@ -63,9 +74,10 @@ data class ScanRecordEntity(
                 extractedUrlsString = item.extractedUrls.joinToString("||"),
                 detectionReasonsString = item.detectionReasons.joinToString("||"),
                 recommendation = item.recommendation,
-                sourceCategory = item.sourceCategory
+                sourceCategory = item.sourceCategory,
+                analysisSource = item.analysisSource.name,
+                isVerifiedByCloud = item.isVerifiedByCloud
             )
         }
     }
 }
-

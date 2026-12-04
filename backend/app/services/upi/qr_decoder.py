@@ -2,6 +2,7 @@
 
 import re
 import uuid
+import asyncio
 import logging
 from enum import Enum
 from typing import Optional, Dict, Any, List, Tuple
@@ -114,7 +115,7 @@ class QrDecoderService:
         # BRANCH 1: UPI PAYMENT INTENT (upi://pay?...)
         # ---------------------------------------------------------------------
         if payload_type == QrPayloadType.UPI_INTENT:
-            return self.analyze_upi_intent(clean_content, scan_id=scan_id)
+            return await asyncio.to_thread(self.analyze_upi_intent, clean_content, scan_id)
 
         # ---------------------------------------------------------------------
         # BRANCH 2: EMBEDDED URL (https://...)
@@ -149,7 +150,8 @@ class QrDecoderService:
                 classification = "MALICIOUS"
                 risk_score = 90.0
 
-            explanation = self.groq_service.generate_explanation(
+            explanation = await asyncio.to_thread(
+                self.groq_service.generate_explanation,
                 text=f"QR Code URL Destination: {clean_content}",
                 classification=classification,
                 risk_score=risk_score,
@@ -174,7 +176,8 @@ class QrDecoderService:
         # BRANCH 3: PLAIN TEXT
         # ---------------------------------------------------------------------
         else:
-            explanation = self.groq_service.generate_explanation(
+            explanation = await asyncio.to_thread(
+                self.groq_service.generate_explanation,
                 text=clean_content,
                 classification="SAFE",
                 risk_score=10.0,

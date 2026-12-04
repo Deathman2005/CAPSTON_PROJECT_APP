@@ -61,6 +61,7 @@ class GroqExplanationService:
                 self._sync_client = Groq(
                     api_key=self.api_key,
                     timeout=self.timeout,
+                    max_retries=0,
                 )
             except Exception as e:
                 logger.warning(f"Could not initialize Groq client: {e}")

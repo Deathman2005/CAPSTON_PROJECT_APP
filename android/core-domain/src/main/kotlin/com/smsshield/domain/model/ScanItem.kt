@@ -2,7 +2,7 @@ package com.smsshield.domain.model
 
 /**
  * Domain representation of an analyzed SMS or URL scan.
- * STRICT PRIVACY REQUIREMENT: Raw message text is NEVER stored.
+ * STRICT PRIVACY REQUIREMENT: Raw message text is NEVER stored in persistent history.
  */
 data class ScanItem(
     val id: String,
@@ -18,6 +18,7 @@ data class ScanItem(
     val explanation: ExplanationApiModel? = null,
     val upiDetails: UpiIntentApiModel? = null,
     val payloadType: String? = null,
-    val scannedText: String? = null
+    val scannedText: String? = null,
+    val analysisSource: AnalysisSource = AnalysisSource.LOCAL_OFFLINE,
+    val isVerifiedByCloud: Boolean = false
 )
-

@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.core.database import check_database_health, engine
 from app.core.limiter import limiter
 from app.api.router import api_router
-from app.api.v1.endpoints.health import get_health
+from app.api.v1.endpoints.health import get_health, get_liveness, get_readiness
 
 logging.basicConfig(
     level=logging.DEBUG if settings.DEBUG else logging.INFO,
@@ -73,8 +73,10 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
-# Root-level health endpoint (direct for container orchestration)
+# Root-level health, liveness & readiness endpoints (direct for container orchestration)
 app.add_api_route("/health", get_health, methods=["GET"], tags=["health"])
+app.add_api_route("/health/live", get_liveness, methods=["GET"], tags=["health"])
+app.add_api_route("/health/ready", get_readiness, methods=["GET"], tags=["health"])
 
 # Include versioned API router
 app.include_router(api_router)

@@ -3,7 +3,7 @@ package com.smsshield.domain.registry
 import java.util.regex.Pattern
 
 /**
- * Metadata descriptor for an approved UPI payment application.
+ * Metadata descriptor for an approved UPI payment or banking application.
  */
 data class PaymentAppInfo(
     val packageName: String,
@@ -23,12 +23,13 @@ data class CollectRequestInfo(
 )
 
 /**
- * Extensible registry and parser for approved UPI payment applications.
+ * Extensible registry and parser for approved UPI payment and banking applications.
  *
  * Responsibilities:
- * 1. Whitelists verified Indian UPI payment apps (Google Pay, PhonePe, Paytm, BHIM, CRED).
+ * 1. Whitelists verified Indian UPI payment apps (Google Pay, PhonePe, Paytm, BHIM, CRED)
+ *    and major Indian banking apps (SBI YONO, HDFC MobileBanking, ICICI iMobile, Axis Mobile).
  * 2. Parses and flags deceptive collect request push notifications ("XYZ requested Rs 2,000").
- * 3. Enforces user opt-in boundaries so payment app notifications are only inspected when enabled.
+ * 3. Only inspects content exposed through user-authorized Android notifications.
  */
 object SupportedPaymentApps {
 
@@ -37,6 +38,10 @@ object SupportedPaymentApps {
     const val PACKAGE_PAYTM = "net.one97.paytm"
     const val PACKAGE_BHIM = "in.org.npci.upiapp"
     const val PACKAGE_CRED = "com.dreamplug.androidapp"
+    const val PACKAGE_SBI_YONO = "com.sbi.lotusintouch"
+    const val PACKAGE_HDFC_BANK = "com.snapwork.hdfc"
+    const val PACKAGE_ICICI_IMOBILE = "com.csam.icici.bank.imobile"
+    const val PACKAGE_AXIS_MOBILE = "com.axis.mobile"
 
     private val APPROVED_APPS = listOf(
         PaymentAppInfo(
@@ -63,6 +68,26 @@ object SupportedPaymentApps {
             packageName = PACKAGE_CRED,
             displayName = "CRED",
             vendor = "Dreamplug Technologies"
+        ),
+        PaymentAppInfo(
+            packageName = PACKAGE_SBI_YONO,
+            displayName = "YONO SBI",
+            vendor = "State Bank of India"
+        ),
+        PaymentAppInfo(
+            packageName = PACKAGE_HDFC_BANK,
+            displayName = "HDFC Bank MobileBanking",
+            vendor = "HDFC Bank"
+        ),
+        PaymentAppInfo(
+            packageName = PACKAGE_ICICI_IMOBILE,
+            displayName = "iMobile Pay",
+            vendor = "ICICI Bank"
+        ),
+        PaymentAppInfo(
+            packageName = PACKAGE_AXIS_MOBILE,
+            displayName = "Axis Mobile",
+            vendor = "Axis Bank"
         )
     )
 
@@ -79,7 +104,7 @@ object SupportedPaymentApps {
     )
 
     /**
-     * Checks whether the specified package name belongs to a verified UPI payment application.
+     * Checks whether the specified package name belongs to a verified UPI payment or banking app.
      */
     fun isSupported(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
@@ -95,7 +120,7 @@ object SupportedPaymentApps {
     }
 
     /**
-     * Returns an unmodifiable list of all currently supported payment applications.
+     * Returns an unmodifiable list of all currently supported payment & banking applications.
      */
     fun getAllSupported(): List<PaymentAppInfo> = APPROVED_APPS
 
@@ -122,7 +147,6 @@ object SupportedPaymentApps {
             null
         }
 
-        // Try extracting requester name (often in the title or before "requested")
         val requester = title?.trim()?.takeIf { it.isNotBlank() }
 
         return CollectRequestInfo(

@@ -2,6 +2,7 @@
 
 import re
 import uuid
+import asyncio
 import hashlib
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -172,8 +173,9 @@ async def scan_message(
         risk_assessment.confidence = max(risk_assessment.confidence, 0.95)
         risk_assessment.recommendation = "DO NOT ENTER YOUR UPI PIN or approve collect requests. This is a payment drain scam."
 
-    # 4. Explainable AI (XAI) Synthesis via Groq with Deterministic Local Fallback
-    explanation = groq_service.generate_explanation(
+    # 4. Explainable AI (XAI) Synthesis via Groq off the async event loop
+    explanation = await asyncio.to_thread(
+        groq_service.generate_explanation,
         text=text,
         classification=risk_assessment.classification,
         risk_score=risk_assessment.risk_score,

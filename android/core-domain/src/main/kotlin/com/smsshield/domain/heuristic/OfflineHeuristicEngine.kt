@@ -23,39 +23,26 @@ data class OfflineAssessmentResult(
 /**
  * Domain-expert offline heuristic engine for Android client and core-domain.
  *
- * Provides immediate, zero-latency security evaluation when network connectivity is
- * unavailable or the backend server cannot be reached.
- *
- * Covers 12 prominent Indian scam scenarios:
- * 1. Electricity Bill / Utility Disconnection Threats
- * 2. Bank KYC / PAN Card / Account Suspension Phishing
- * 3. Deceptive UPI Collect Requests Disguised as Refunds / Cashback
- * 4. Micro-Payment Reverse Mandate Probes
- * 5. Sensitive OTP & Banking Credential Harvest Demands
- * 6. Work from Home / Part-time Job Telegram Lures
- * 7. Fake Lottery / KBC Lucky Draw Scams
- * 8. Loan Approval / Instant Credit Phishing
- * 9. Institutional Payee Impersonation in UPI Handles
- * 10. Malicious APK Distribution Links
- * 11. Fake Courier / Customs Delivery Fees
- * 12. Unverified URL Shorteners and Punycode Domains
+ * Provides immediate, zero-latency local analysis whenever cloud backend verification is
+ * unavailable. Clearly distinguishes offline assessment from cloud ML + Threat Intel analysis.
  */
 object OfflineHeuristicEngine {
 
-    // Common non-UPI email providers to exclude from VPA extraction
     private val EMAIL_DOMAINS = setOf(
         "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com",
         "rediffmail.com", "protonmail.com", "mail.com", "zoho.com"
     )
 
-    // Regex to match potential payment handle or email candidates
     private val CANDIDATE_HANDLE_REGEX = Pattern.compile(
         """\b([a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9.\-_]{2,64})\b"""
     )
 
-    // Regex to detect Indian phone numbers
     private val PHONE_REGEX = Pattern.compile(
         """\b(?:\+91[-.\s]?)?[6-9]\d{9}\b"""
+    )
+
+    private val UPI_LINK_REGEX = Pattern.compile(
+        """(?i)(upi://[^\s"'<>]+)"""
     )
 
     /**
@@ -68,7 +55,6 @@ object OfflineHeuristicEngine {
         while (matcher.find()) {
             val candidate = matcher.group(1).trim().lowercase()
             val domain = candidate.substringAfter("@")
-            // Strict email exclusion: Internet email domains contain dots (e.g. gmail.com) or match known email providers
             val isEmail = domain.contains(".") || EMAIL_DOMAINS.contains(domain)
             if (!isEmail) {
                 vpas.add(candidate)
@@ -87,14 +73,15 @@ object OfflineHeuristicEngine {
                 classification = SecurityClassification.SAFE,
                 riskScore = 0.0,
                 confidence = 0.99,
-                reasons = listOf("Empty text payload"),
-                recommendation = "No content to inspect."
+                reasons = listOf("[Local Offline] Empty text payload"),
+                recommendation = "Local offline analysis: No content to inspect."
             )
         }
 
         val lower = trimmed.lowercase()
         val urls = preExtractedUrls ?: UrlExtractor.extractUrls(trimmed)
         val vpas = extractVpaAddresses(trimmed)
+        val hasPhoneNumber = PHONE_REGEX.matcher(trimmed).find()
 
         val reasons = mutableListOf<String>()
         var riskScore = 10.0
@@ -122,24 +109,38 @@ object OfflineHeuristicEngine {
             reasons.add("[Offline Warning] Account Block Threat: Message threatens account deactivation. Contact your official bank branch directly.")
         }
 
-        // Scenario 3: UPI Collect / Reward / Cashback Lure
+        // Scenario 3: UPI Collect / Reward / Cashback / Refund Lure
         val isReward = lower.contains("won") || lower.contains("cashback") || lower.contains("reward") || lower.contains("lottery") || lower.contains("kbc") || lower.contains("prize") || lower.contains("credited rs")
-        val isCollect = lower.contains("collect") || lower.contains("pin") || lower.contains("approve") || lower.contains("claim")
+        val isRefundLure = lower.contains("refund") || lower.contains("reimburse") || lower.contains("reversed")
+        val isCollect = lower.contains("collect") || lower.contains("pin") || lower.contains("approve") || lower.contains("claim") || lower.contains("accept")
         if (isReward && (isCollect || vpas.isNotEmpty() || urls.isNotEmpty())) {
             riskScore = maxOf(riskScore, 94.0)
             detectedType = "cashback_upi_scam"
             reasons.add("[Offline Warning] Fraudulent Reward/Cashback Lure: Approving a UPI collect request or entering a PIN ALWAYS DEBITS money, never credits it.")
+        } else if (isRefundLure && (isCollect || vpas.isNotEmpty() || urls.isNotEmpty())) {
+            riskScore = maxOf(riskScore, 91.0)
+            detectedType = detectedType ?: "refund_fraud"
+            reasons.add("[Offline Warning] Fake Refund / Reversal Trap: Authentic refunds never require approving a payment collect request or entering your UPI PIN.")
         }
 
         // Scenario 4: Credential Harvest (Demanding OTP, PIN, CVV)
-        val isOtpDemand = (lower.contains("share otp") || lower.contains("send otp") || lower.contains("enter pin") || lower.contains("verify pin") || lower.contains("card details"))
+        val isOtpDemand = (lower.contains("share otp") || lower.contains("send otp") || lower.contains("provide otp") || lower.contains("enter pin") || lower.contains("verify pin") || lower.contains("mpin") || lower.contains("cvv") || lower.contains("card details"))
         if (isOtpDemand) {
             riskScore = maxOf(riskScore, 92.0)
-            detectedType = "credential_harvest"
+            detectedType = detectedType ?: "credential_harvest"
             reasons.add("[Offline Warning] Sensitive Credential Solicitation: Demands verification codes or banking PIN. Bank employees never ask for OTPs or PINs.")
         }
 
-        // Scenario 5: Work from Home / Part-time Job Scams
+        // Scenario 5: Fake Customer Support / Screen-Sharing Trojan Lure
+        val isSupportLure = lower.contains("customer care") || lower.contains("helpline") || lower.contains("support executive") || lower.contains("toll free")
+        val hasScreenShareApp = lower.contains("anydesk") || lower.contains("teamviewer") || lower.contains("quicksupport") || lower.contains("rustdesk") || lower.contains("screen share")
+        if (hasScreenShareApp || (isSupportLure && (hasPhoneNumber || urls.isNotEmpty()))) {
+            riskScore = maxOf(riskScore, 90.0)
+            detectedType = detectedType ?: "fake_customer_support"
+            reasons.add("[Offline Warning] Fake Customer Support / Remote Access Risk: Never call unverified SMS helpline numbers or install screen-sharing apps for bank/UPI support.")
+        }
+
+        // Scenario 6: Work from Home / Part-time Job Scams
         val isJob = (lower.contains("work from home") || lower.contains("earn daily") || lower.contains("part time job") || lower.contains("daily income") || lower.contains("earn ₹") || lower.contains("earn rs"))
         val isSocialApp = lower.contains("telegram") || lower.contains("whatsapp")
         if (isJob && (isSocialApp || urls.isNotEmpty())) {
@@ -148,20 +149,42 @@ object OfflineHeuristicEngine {
             reasons.add("[Offline Warning] High-Return Job Scam: Unsolicited offers promising exorbitant daily pay for simple tasks are advance-fee fraud schemes.")
         }
 
-        // Scenario 6: Malicious APK Distribution
+        // Scenario 7: Malicious APK Distribution
         if (urls.any { it.endsWith(".apk", ignoreCase = true) } || lower.contains(".apk") || lower.contains("install app")) {
             riskScore = maxOf(riskScore, 95.0)
             detectedType = "malicious_apk"
             reasons.add("[Offline Warning] Sideloaded APK Download Link: Installing APK files from SMS links bypasses Google Play Protect and can install banking Trojans.")
         }
 
-        // Scenario 7: External Unverified URLs in generic message
-        if (urls.isNotEmpty() && riskScore < 65.0) {
-            riskScore = maxOf(riskScore, 65.0)
-            reasons.add("[Offline Note] Message contains external web link (${urls.first()}) that requires cloud threat intelligence verification.")
+        // Scenario 8: Embedded UPI Payment Deep Link (`upi://pay?...`)
+        val upiMatcher = UPI_LINK_REGEX.matcher(trimmed)
+        if (upiMatcher.find()) {
+            val embeddedUpiResult = evaluateUpiIntent(upiMatcher.group(1))
+            riskScore = maxOf(riskScore, embeddedUpiResult.riskScore)
+            if (detectedType == null && embeddedUpiResult.detectedFraudType != null) {
+                detectedType = embeddedUpiResult.detectedFraudType
+            }
+            reasons.addAll(embeddedUpiResult.reasons)
+            if (embeddedUpiResult.riskScore < 60.0) {
+                riskScore = maxOf(riskScore, 65.0)
+                reasons.add("[Offline Note] Contains direct UPI payment intent link — verify payee before proceeding.")
+            }
         }
 
-        // Scenario 8: Standalone VPA Handle
+        // Scenario 9: External Unverified URLs (Shorteners, Punycode, generic external links)
+        if (urls.isNotEmpty()) {
+            val shorteners = listOf("bit.ly", "tinyurl", "t.co", "rb.gy", "cutt.ly", "is.gd", "shorturl", "xn--")
+            val hasObfuscatedUrl = urls.any { u -> shorteners.any { u.contains(it, ignoreCase = true) } }
+            if (hasObfuscatedUrl && riskScore < 75.0) {
+                riskScore = maxOf(riskScore, 75.0)
+                reasons.add("[Offline Warning] Obfuscated/Shortened URL (${urls.first()}) hides true destination and could not be cloud-verified offline.")
+            } else if (riskScore < 65.0) {
+                riskScore = maxOf(riskScore, 65.0)
+                reasons.add("[Offline Note] Contains unverified external link (${urls.first()}). Cloud verification unavailable while offline.")
+            }
+        }
+
+        // Scenario 10: Standalone VPA Handle
         if (vpas.isNotEmpty()) {
             reasons.add("Identified payment handle: ${vpas.first()}")
             if (riskScore < 50.0) {
@@ -177,16 +200,16 @@ object OfflineHeuristicEngine {
         }
 
         val recommendation = when (classification) {
-            SecurityClassification.MALICIOUS -> "HIGH-RISK FRAUD DETECTED (Offline): Do not click links, do not call provided numbers, and NEVER enter your UPI PIN."
-            SecurityClassification.SUSPICIOUS -> "SUSPICIOUS MESSAGE (Offline): Contains unverified links or urgent phrasing. Exercise caution."
-            SecurityClassification.SAFE -> "Standard message. No immediate offline fraud indicators triggered."
-            SecurityClassification.UNKNOWN -> "Unable to determine threat level offline."
+            SecurityClassification.MALICIOUS -> "HIGH-RISK FRAUD (Local Offline Analysis): Do not click links, call unknown numbers, or enter your UPI PIN."
+            SecurityClassification.SUSPICIOUS -> "SUSPICIOUS MESSAGE (Local Offline Analysis): Cloud verification unavailable. Exercise extreme caution before clicking links or paying."
+            SecurityClassification.SAFE -> "Local offline analysis: No known offline scam patterns triggered (cloud verification unavailable — stay alert for unexpected requests)."
+            SecurityClassification.UNKNOWN -> "Local offline analysis indeterminate."
         }
 
         return OfflineAssessmentResult(
             classification = classification,
             riskScore = riskScore,
-            confidence = 0.85,
+            confidence = if (urls.isNotEmpty() && classification == SecurityClassification.SAFE) 0.65 else 0.85,
             reasons = reasons,
             recommendation = recommendation,
             detectedFraudType = detectedType,
@@ -205,8 +228,8 @@ object OfflineHeuristicEngine {
                 classification = SecurityClassification.UNKNOWN,
                 riskScore = 50.0,
                 confidence = 0.60,
-                reasons = listOf("Not a valid UPI URI scheme"),
-                recommendation = "Provide a standard upi://pay URI."
+                reasons = listOf("[Local Offline] Not a valid UPI URI scheme"),
+                recommendation = "Local offline analysis: Provide a standard upi://pay URI."
             )
         }
 
@@ -256,16 +279,16 @@ object OfflineHeuristicEngine {
         }
 
         val recommendation = when (classification) {
-            SecurityClassification.MALICIOUS -> "DO NOT ENTER YOUR UPI PIN! Entering your PIN will authorize money to be transferred to $pa."
-            SecurityClassification.SUSPICIOUS -> "Verify payee identity ($pa) before authorizing transaction."
-            SecurityClassification.SAFE -> "Standard UPI payment intent. Verify amount ₹${amount ?: 0.0} before paying."
+            SecurityClassification.MALICIOUS -> "DO NOT ENTER YOUR UPI PIN! (Local Offline Analysis): Entering your PIN will send money to $pa."
+            SecurityClassification.SUSPICIOUS -> "Local Offline Analysis: Verify payee identity ($pa) carefully before authorizing."
+            SecurityClassification.SAFE -> "Local Offline Analysis: Standard UPI payment intent. Verify amount ₹${amount ?: 0.0} before paying."
             SecurityClassification.UNKNOWN -> "Verify details before proceeding."
         }
 
         return OfflineAssessmentResult(
             classification = classification,
             riskScore = riskScore,
-            confidence = 0.90,
+            confidence = 0.88,
             reasons = reasons,
             recommendation = recommendation,
             detectedFraudType = detectedType,
@@ -273,9 +296,6 @@ object OfflineHeuristicEngine {
         )
     }
 
-    /**
-     * Parses URI query parameters safely with URL decoding.
-     */
     private fun parseUpiQueryParams(uriString: String): Map<String, String> {
         val query = uriString.substringAfter("?", "")
         if (query.isBlank()) return emptyMap()

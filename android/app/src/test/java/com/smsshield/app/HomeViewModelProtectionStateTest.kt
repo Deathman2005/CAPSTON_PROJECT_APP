@@ -5,14 +5,14 @@ import com.smsshield.app.data.preferences.UserPreferencesRepository
 import com.smsshield.app.data.repository.ScanRepository
 import com.smsshield.app.ui.viewmodel.HomeViewModel
 import com.smsshield.app.ui.viewmodel.ProtectionState
+import com.smsshield.domain.model.BackendConnectionSnapshot
+import com.smsshield.domain.model.BackendConnectionState
 import com.smsshield.domain.model.UserPreferences
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -33,6 +33,8 @@ class HomeViewModelProtectionStateTest {
     private val scanRepo = mockk<ScanRepository>()
 
     private val userPrefsFlow = MutableStateFlow(UserPreferences(isMonitoringEnabled = false))
+    private val connFlow = MutableStateFlow(BackendConnectionSnapshot())
+    private val listenerFlow = MutableStateFlow(false)
 
     @Before
     fun setup() {
@@ -50,70 +52,68 @@ class HomeViewModelProtectionStateTest {
     }
 
     @Test
-    fun testPermissionRequiredState() = runTest(testDispatcher) {
-        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo)
+    fun testProtectionDisabledWhenPermissionRevoked() = runTest(testDispatcher) {
+        userPrefsFlow.value = UserPreferences(isMonitoringEnabled = true)
+        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo, null, connFlow, listenerFlow)
         val job = launch { viewModel.uiState.collect { } }
         viewModel.updatePermissionStatus(false)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(ProtectionState.PERMISSION_REQUIRED, viewModel.uiState.value.protectionState)
+        assertEquals(ProtectionState.PROTECTION_DISABLED, viewModel.uiState.value.protectionState)
         job.cancel()
     }
 
     @Test
-    fun testMonitoringPausedState() = runTest(testDispatcher) {
+    fun testProtectionDisabledWhenMonitoringPaused() = runTest(testDispatcher) {
         userPrefsFlow.value = UserPreferences(isMonitoringEnabled = false)
-        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo)
+        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo, null, connFlow, listenerFlow)
         val job = launch { viewModel.uiState.collect { } }
         viewModel.updatePermissionStatus(true)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(ProtectionState.MONITORING_PAUSED, viewModel.uiState.value.protectionState)
+        assertEquals(ProtectionState.PROTECTION_DISABLED, viewModel.uiState.value.protectionState)
         job.cancel()
     }
 
     @Test
-    fun testLimitedProtectionInitialState() = runTest(testDispatcher) {
+    fun testServerWakingUpState() = runTest(testDispatcher) {
         userPrefsFlow.value = UserPreferences(isMonitoringEnabled = true)
-        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo)
+        connFlow.value = BackendConnectionSnapshot(state = BackendConnectionState.SERVER_WAKING_UP)
+
+        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo, null, connFlow, listenerFlow)
         val job = launch { viewModel.uiState.collect { } }
         viewModel.updatePermissionStatus(true)
         testScheduler.advanceUntilIdle()
 
-        // Prior to explicit health check, defaults to LIMITED_PROTECTION (offline engine ready)
-        assertEquals(ProtectionState.LIMITED_PROTECTION, viewModel.uiState.value.protectionState)
+        assertEquals(ProtectionState.SERVER_WAKING_UP, viewModel.uiState.value.protectionState)
         job.cancel()
     }
 
     @Test
-    fun testFullyProtectedStateWhenBackendHealthy() = runTest(testDispatcher) {
+    fun testOfflineProtectionAndAutomaticRecoveryToFullProtection() = runTest(testDispatcher) {
         userPrefsFlow.value = UserPreferences(isMonitoringEnabled = true)
-        coEvery { scanRepo.checkBackendHealth() } returns true
+        connFlow.value = BackendConnectionSnapshot(state = BackendConnectionState.OFFLINE, isNetworkAvailable = false)
 
-        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo)
+        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo, null, connFlow, listenerFlow)
         val job = launch { viewModel.uiState.collect { } }
         viewModel.updatePermissionStatus(true)
-        viewModel.checkBackendHealth()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(ProtectionState.FULLY_PROTECTED, viewModel.uiState.value.protectionState)
-        assertEquals(true, viewModel.uiState.value.isBackendReachable)
-        job.cancel()
-    }
-
-    @Test
-    fun testBackendUnavailableStateWhenBackendFails() = runTest(testDispatcher) {
-        userPrefsFlow.value = UserPreferences(isMonitoringEnabled = true)
-        coEvery { scanRepo.checkBackendHealth() } returns false
-
-        val viewModel = HomeViewModel(prefsRepo, scanDao, scanRepo)
-        val job = launch { viewModel.uiState.collect { } }
-        viewModel.updatePermissionStatus(true)
-        viewModel.checkBackendHealth()
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(ProtectionState.BACKEND_UNAVAILABLE, viewModel.uiState.value.protectionState)
+        assertEquals(ProtectionState.OFFLINE_PROTECTION, viewModel.uiState.value.protectionState)
         assertEquals(false, viewModel.uiState.value.isBackendReachable)
+
+        // Simulate automatic background reconnection transitioning to RECONNECTING -> CONNECTED
+        connFlow.value = BackendConnectionSnapshot(state = BackendConnectionState.RECONNECTING, retryAttempt = 1)
+        testScheduler.advanceUntilIdle()
+        assertEquals(ProtectionState.RECONNECTING, viewModel.uiState.value.protectionState)
+
+        connFlow.value = BackendConnectionSnapshot(
+            state = BackendConnectionState.CONNECTED,
+            lastConnectedAtMs = 1796000000000L
+        )
+        testScheduler.advanceUntilIdle()
+        assertEquals(ProtectionState.FULL_PROTECTION, viewModel.uiState.value.protectionState)
+        assertEquals(true, viewModel.uiState.value.isBackendReachable)
         job.cancel()
     }
 }

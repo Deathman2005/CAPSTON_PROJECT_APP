@@ -1,4 +1,4 @@
-"""Unit and integration tests for service health endpoints."""
+"""Unit and integration tests for service health, liveness, and readiness endpoints."""
 
 from starlette.testclient import TestClient
 
@@ -11,6 +11,28 @@ def test_root_endpoint(client: TestClient):
     assert "service" in data
     assert "version" in data
     assert data["docs_url"] == "/docs"
+
+
+def test_liveness_endpoints(client: TestClient):
+    """Verify lightweight /health/live and /api/v1/health/live return immediate 200 OK."""
+    for path in ("/health/live", "/api/v1/health/live"):
+        response = client.get(path)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "alive"
+        assert data["app_name"] == "SMS Shield AI Backend"
+
+
+def test_readiness_endpoints(client: TestClient):
+    """Verify /health/ready reports DB connectivity and loaded ML model readiness."""
+    for path in ("/health/ready", "/api/v1/health/ready"):
+        response = client.get(path)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "ready"
+        assert data["database"]["status"] == "connected"
+        assert data["models"]["sms_classifier_loaded"] is True
+        assert data["models"]["url_classifier_loaded"] is True
 
 
 def test_root_health_endpoint(client: TestClient):
@@ -47,6 +69,5 @@ def test_threat_providers_health(client: TestClient):
     assert "google_safe_browsing" in provider_names
     assert "urlhaus" in provider_names
 
-    # Check that URLhaus is available by default (free feed)
     urlhaus_item = next(p for p in data["providers"] if p["name"] == "urlhaus")
     assert urlhaus_item["status"] == "available"
